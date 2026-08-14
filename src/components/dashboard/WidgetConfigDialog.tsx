@@ -35,7 +35,8 @@ export function WidgetConfigDialog({ widget, onClose, onSave }: Props) {
   const save = async () => {
     let config = { ...draft.config };
     if (draft.type === "embed" || draft.type === "rss") {
-      config.url = config.url ? normalizeUrl(config.url) : undefined;
+      if (config.url) config.url = normalizeUrl(config.url);
+      else delete config.url;
     }
     if (draft.type === "weather" && config.city) {
       setGeoBusy(true);
