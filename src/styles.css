@@ -132,6 +132,53 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+:root {
+  /* On-media typography tokens (text floating over a photo background) */
+  --on-media: oklch(1 0 0);
+  --on-media-muted: oklch(1 0 0 / 72%);
+  --on-media-subtle: oklch(1 0 0 / 48%);
+  --on-media-shadow: 0 1px 12px oklch(0.15 0.02 260 / 55%);
+  --glass-bg: oklch(1 0 0 / 12%);
+  --glass-border: oklch(1 0 0 / 18%);
+  --glass-blur: 18px;
+  --up: oklch(0.82 0.17 150);
+  --down: oklch(0.72 0.19 20);
+  --panel: oklch(0.19 0.02 265 / 88%);
+  --panel-foreground: oklch(0.985 0.003 250);
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-on-media: var(--on-media);
+  --color-on-media-muted: var(--on-media-muted);
+  --color-on-media-subtle: var(--on-media-subtle);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+@utility text-shadow-media {
+  text-shadow: var(--on-media-shadow);
+}
+
+@utility glass-surface {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border: 1px solid var(--glass-border);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -140,5 +187,14 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea,
+  button {
+    font-family: inherit;
   }
 }
+
