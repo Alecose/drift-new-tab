@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { GripVertical, Sparkles, X } from "lucide-react";
+import { GripVertical, Settings2, Sparkles, X } from "lucide-react";
 import type { Widget } from "@/lib/dashboard-types";
 import { cn } from "@/lib/utils";
 
@@ -9,10 +9,19 @@ interface Props {
   opacity: number;
   onChange: (patch: Partial<Widget>) => void;
   onRemove: () => void;
+  onConfigure?: () => void;
   children: ReactNode;
 }
 
-export function WidgetFrame({ widget, editing, opacity, onChange, onRemove, children }: Props) {
+export function WidgetFrame({
+  widget,
+  editing,
+  opacity,
+  onChange,
+  onRemove,
+  onConfigure,
+  children,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<null | "drag" | "resize">(null);
 
@@ -104,6 +113,17 @@ export function WidgetFrame({ widget, editing, opacity, onChange, onRemove, chil
       {editing && (
         <>
           <div className="pointer-events-auto absolute -top-3 right-1 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            {onConfigure && (
+              <button
+                type="button"
+                aria-label="Widget settings"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={onConfigure}
+                className="glass-surface rounded-full p-1.5 text-on-media transition-transform hover:scale-110"
+              >
+                <Settings2 className="size-3.5" />
+              </button>
+            )}
             <button
               type="button"
               aria-label="Toggle glass background"
