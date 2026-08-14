@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  STORAGE_KEY,
+  defaultState,
+  uid,
+  WIDGET_META,
+  type DashboardSettings,
+  type DashboardState,
+  type Shortcut,
+  type Widget,
+  type WidgetType,
+} from "./dashboard-types";
+
+function load(): DashboardState {
+  if (typeof window === "undefined") return defaultState();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw) as Partial<DashboardState>;
+    const base = defaultState();
+    return {
+      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      shortcuts: parsed.shortcuts ?? base.shortcuts,
+      widgets: parsed.widgets ?? base.widgets,
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+export function useDashboard() {
+  const [state, setState] = useState<DashboardState>(() => defaultState());
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setState(load());
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* storage full or unavailable */
+    }
+  }, [state, hydrated]);
+
+  const updateSettings = useCallback((patch: Partial<DashboardSettings>) => {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  }, []);
+
+  const addWidget = useCallback((type: WidgetType) => {
+    const meta = WIDGET_META[type];
+    setState((s) => {
+      const count = s.widgets.length;
+      return {
+        ...s,
+        widgets: [
+          ...s.widgets,
+          {
+            id: uid(),
+            type,
+            x: 0.08 + ((count * 0.07) % 0.6),
+            y: 0.3 + ((count * 0.06) % 0.4),
+            w: meta.w,
+            h: meta.h,
+            glass: false,
+            config:
+              type === "rss"
+                ? { url: "https://feeds.bbci.co.uk/news/world/rss.xml" }
+                : type === "stock"
+                  ? { symbol: "TSLA" }
+                  : type === "crypto"
+                    ? { coin: "ethereum" }
+                    : type === "weather"
+                      ? { city: "San Francisco", latitude: 37.7749, longitude: -122.4194 }
+                      : {},
+          },
+        ],
+      };
+    });
+  }, []);
+
+  const updateWidget = useCallback((id: string, patch: Partial<Widget>) => {
+    setState((s) => ({
+      ...s,
+      widgets: s.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)),
+    }));
+  }, []);
+
+  const removeWidget = useCallback((id: string) => {
+    setState((s) => ({ ...s, widgets: s.widgets.filter((w) => w.id !== id) }));
+  }, []);
+
+  const addShortcut = useCallback((label: string, url: string) => {
+    setState((s) => ({ ...s, shortcuts: [...s.shortcuts, { id: uid(), label, url }] }));
+  }, []);
+
+  const removeShortcut = useCallback((id: string) => {
+    setState((s) => ({ ...s, shortcuts: s.shortcuts.filter((x) => x.id !== id) }));
+  }, []);
+
+  const setShortcuts = useCallback((shortcuts: Shortcut[]) => {
+    setState((s) => ({ ...s, shortcuts }));
+  }, []);
+
+  const reset = useCallback(() => setState(defaultState()), []);
+
+  return {
+    state,
+    hydrated,
+    updateSettings,
+    addWidget,
+    updateWidget,
+    removeWidget,
+    addShortcut,
+    removeShortcut,
+    setShortcuts,
+    reset,
+  };
+}
