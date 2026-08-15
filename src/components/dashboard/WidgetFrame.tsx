@@ -9,7 +9,7 @@ interface Props {
   opacity: number;
   onChange: (patch: Partial<Widget>) => void;
   onRemove: () => void;
-  onConfigure?: () => void;
+  onConfigure?: (() => void) | undefined;
   children: ReactNode;
 }
 
