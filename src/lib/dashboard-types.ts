@@ -75,6 +75,8 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 export const defaultState = (): DashboardState => ({
   settings: {
     backgroundUrl: null,
+    rotateBackground: true,
+    tempUnit: "celsius",
     overlay: 0.18,
     widgetOpacity: 1,
     fontScale: 1,
