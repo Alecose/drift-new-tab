@@ -28,28 +28,37 @@ export function WidgetFrame({
   const startDrag = useCallback(
     (e: React.PointerEvent) => {
       if (!editing) return;
-      e.preventDefault();
+      if (e.button !== 0) return;
       const el = ref.current;
       if (!el) return;
+      e.preventDefault();
+      e.stopPropagation();
       const rect = el.getBoundingClientRect();
       const offX = e.clientX - rect.left;
       const offY = e.clientY - rect.top;
       setActive("drag");
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture unsupported */
+      }
       const move = (ev: PointerEvent) => {
-        const x = (ev.clientX - offX) / window.innerWidth;
-        const y = (ev.clientY - offY) / window.innerHeight;
+        const maxX = 1 - widget.w / window.innerWidth;
+        const maxY = 1 - widget.h / window.innerHeight;
         onChange({
-          x: Math.min(Math.max(x, 0), 1 - widget.w / window.innerWidth),
-          y: Math.min(Math.max(y, 0), 1 - widget.h / window.innerHeight),
+          x: Math.min(Math.max((ev.clientX - offX) / window.innerWidth, 0), Math.max(maxX, 0)),
+          y: Math.min(Math.max((ev.clientY - offY) / window.innerHeight, 0), Math.max(maxY, 0)),
         });
       };
       const up = () => {
         setActive(null);
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", up);
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", up);
       };
-      window.addEventListener("pointermove", move);
-      window.addEventListener("pointerup", up);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
     },
     [editing, onChange, widget.h, widget.w],
   );
@@ -57,6 +66,7 @@ export function WidgetFrame({
   const startResize = useCallback(
     (e: React.PointerEvent) => {
       if (!editing) return;
+      const el = e.currentTarget as HTMLElement;
       e.preventDefault();
       e.stopPropagation();
       const startX = e.clientX;
@@ -64,6 +74,11 @@ export function WidgetFrame({
       const startW = widget.w;
       const startH = widget.h;
       setActive("resize");
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture unsupported */
+      }
       const move = (ev: PointerEvent) => {
         onChange({
           w: Math.min(Math.max(startW + (ev.clientX - startX), 130), window.innerWidth - 40),
@@ -72,11 +87,13 @@ export function WidgetFrame({
       };
       const up = () => {
         setActive(null);
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", up);
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", up);
       };
-      window.addEventListener("pointermove", move);
-      window.addEventListener("pointerup", up);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
     },
     [editing, onChange, widget.h, widget.w],
   );
@@ -90,12 +107,13 @@ export function WidgetFrame({
         width: widget.w,
         height: widget.h,
         opacity,
+        touchAction: editing ? "none" : undefined,
       }}
       className={cn(
         "group absolute select-none rounded-2xl transition-[box-shadow,transform,background-color] duration-300",
         widget.glass ? "glass-surface shadow-[0_18px_50px_-24px_oklch(0.15_0.02_260/60%)]" : "",
         editing && "ring-1 ring-on-media-subtle/40",
-        active === "drag" && "scale-[1.015] cursor-grabbing",
+        active === "drag" && "z-50 scale-[1.015] cursor-grabbing",
         editing && active !== "drag" && "cursor-grab hover:ring-on-media/60",
       )}
       onPointerDown={startDrag}
@@ -104,7 +122,6 @@ export function WidgetFrame({
         className={cn(
           "h-full w-full overflow-hidden rounded-2xl text-on-media",
           widget.glass ? "p-3" : "p-1",
-          editing && "pointer-events-none",
         )}
       >
         {children}
@@ -112,6 +129,8 @@ export function WidgetFrame({
 
       {editing && (
         <>
+          {/* transparent shield so iframes / inputs never swallow drag gestures */}
+          <div className="absolute inset-0 rounded-2xl" />
           <div className="pointer-events-auto absolute -top-3 right-1 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
             {onConfigure && (
               <button
@@ -148,9 +167,9 @@ export function WidgetFrame({
           </div>
           <div
             onPointerDown={startResize}
-            className="pointer-events-auto absolute bottom-0 right-0 size-5 cursor-nwse-resize rounded-br-2xl"
+            className="absolute bottom-0 right-0 size-6 cursor-nwse-resize rounded-br-2xl"
           >
-            <div className="absolute bottom-1.5 right-1.5 size-2 rounded-sm border-b-2 border-r-2 border-on-media-muted" />
+            <div className="pointer-events-none absolute bottom-1.5 right-1.5 size-2 rounded-sm border-b-2 border-r-2 border-on-media-muted" />
           </div>
         </>
       )}
