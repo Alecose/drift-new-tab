@@ -9,9 +9,10 @@ import { EmbedWidget } from "./widgets/EmbedWidget";
 interface Props {
   widget: Widget;
   onChange: (patch: Partial<Widget>) => void;
+  tempUnit?: "celsius" | "fahrenheit";
 }
 
-export function WidgetRenderer({ widget, onChange }: Props) {
+export function WidgetRenderer({ widget, onChange, tempUnit }: Props) {
   switch (widget.type) {
     case "stock":
     case "crypto":
@@ -19,7 +20,7 @@ export function WidgetRenderer({ widget, onChange }: Props) {
     case "clock":
       return <ClockWidget widget={widget} />;
     case "weather":
-      return <WeatherWidget widget={widget} />;
+      return <WeatherWidget widget={widget} unit={tempUnit ?? "celsius"} />;
     case "notes":
       return <NotesWidget widget={widget} onChange={onChange} />;
     case "rss":

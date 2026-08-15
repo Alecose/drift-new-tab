@@ -39,6 +39,8 @@ export interface Shortcut {
 
 export interface DashboardSettings {
   backgroundUrl: string | null;
+  rotateBackground: boolean; // pick a new nature photo on every visit
+  tempUnit: "celsius" | "fahrenheit";
   overlay: number; // 0..1
   widgetOpacity: number; // 0.3..1
   fontScale: number; // 0.85..1.4
@@ -73,6 +75,8 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 export const defaultState = (): DashboardState => ({
   settings: {
     backgroundUrl: null,
+    rotateBackground: true,
+    tempUnit: "celsius",
     overlay: 0.18,
     widgetOpacity: 1,
     fontScale: 1,

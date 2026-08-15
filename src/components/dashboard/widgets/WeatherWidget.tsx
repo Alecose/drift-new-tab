@@ -24,16 +24,22 @@ const describe = (code: number) => {
   return "Cloudy";
 };
 
-export function WeatherWidget({ widget }: { widget: Widget }) {
+export function WeatherWidget({
+  widget,
+  unit = "celsius",
+}: {
+  widget: Widget;
+  unit?: "celsius" | "fahrenheit";
+}) {
   const lat = widget.config.latitude ?? 37.7749;
   const lon = widget.config.longitude ?? -122.4194;
   const city = widget.config.city ?? "Current location";
 
   const { data, isPending, isError } = useQuery({
-    queryKey: ["weather", lat, lon],
+    queryKey: ["weather", lat, lon, unit],
     queryFn: async () => {
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=${unit}`,
       );
       if (!res.ok) throw new Error("weather unavailable");
       const json = (await res.json()) as {
