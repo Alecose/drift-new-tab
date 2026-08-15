@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { checkEmbeddable } from "@/lib/market.functions";
 import { faviconFor, hostOf } from "@/lib/site-utils";
@@ -20,6 +20,9 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     retry: 0,
   });
 
+  const loadedRef = useRef(loaded);
+  loadedRef.current = loaded;
+
   // Reset the attempt whenever the URL changes, then give the frame a moment
   // to paint before falling back to the shortcut card.
   useEffect(() => {
@@ -30,9 +33,6 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
-
-  const loadedRef = useRef(loaded);
-  loadedRef.current = loaded;
 
   if (!url) {
     return (
