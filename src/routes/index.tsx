@@ -79,7 +79,7 @@ function Dashboard() {
 
       <div
         className={cn(
-          "relative z-10 mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center gap-10 px-6",
+          "pointer-events-none relative z-10 mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center gap-10 px-6 [&>*]:pointer-events-auto",
           settings.align === "top" ? "pt-[11vh]" : "justify-center py-24",
         )}
       >

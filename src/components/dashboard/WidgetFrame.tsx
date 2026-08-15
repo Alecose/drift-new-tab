@@ -110,7 +110,7 @@ export function WidgetFrame({
         touchAction: editing ? "none" : undefined,
       }}
       className={cn(
-        "group absolute select-none rounded-2xl transition-[box-shadow,transform,background-color] duration-300",
+        "group absolute z-20 select-none rounded-2xl transition-[box-shadow,transform,background-color] duration-300",
         widget.glass ? "glass-surface shadow-[0_18px_50px_-24px_oklch(0.15_0.02_260/60%)]" : "",
         editing && "ring-1 ring-on-media-subtle/40",
         active === "drag" && "z-50 scale-[1.015] cursor-grabbing",
