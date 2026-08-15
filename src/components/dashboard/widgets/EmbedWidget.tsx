@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { checkEmbeddable } from "@/lib/market.functions";
 import { faviconFor, hostOf } from "@/lib/site-utils";
@@ -8,14 +9,30 @@ import type { Widget } from "@/lib/dashboard-types";
 export function EmbedWidget({ widget }: { widget: Widget }) {
   const checkFn = useServerFn(checkEmbeddable);
   const url = widget.config.url;
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
-  const { data, isPending } = useQuery({
+  const { data } = useQuery({
     queryKey: ["embeddable", url],
     queryFn: () => checkFn({ data: { url: url! } }),
     enabled: Boolean(url),
     staleTime: 30 * 60_000,
     retry: 0,
   });
+
+  // Reset the attempt whenever the URL changes, then give the frame a moment
+  // to paint before falling back to the shortcut card.
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+    if (!url) return;
+    const t = setTimeout(() => setFailed((f) => (loadedRef.current ? f : true)), 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url]);
+
+  const loadedRef = useRef(loaded);
+  loadedRef.current = loaded;
 
   if (!url) {
     return (
@@ -25,21 +42,29 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     );
   }
 
-  if (isPending) {
-    return (
-      <div className="h-full w-full animate-pulse rounded-xl bg-on-media-subtle/30" />
-    );
-  }
+  const blocked = failed && !loaded && data?.embeddable === false;
 
-  if (data?.embeddable) {
+  if (!blocked) {
     return (
-      <iframe
-        src={url}
-        title={data.title ?? hostOf(url)}
-        loading="lazy"
-        className="h-full w-full rounded-xl border-0 bg-background"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-      />
+      <div className="relative h-full w-full">
+        <iframe
+          src={url}
+          title={widget.config.title ?? data?.title ?? hostOf(url)}
+          onLoad={() => setLoaded(true)}
+          className="h-full w-full rounded-xl border-0 bg-background"
+          referrerPolicy="no-referrer-when-downgrade"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+        />
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Open site in a new tab"
+          className="glass-surface absolute right-2 top-2 rounded-full p-1.5 text-on-media opacity-0 transition-opacity hover:scale-110 group-hover:opacity-100"
+        >
+          <ExternalLink className="size-3.5" />
+        </a>
+      </div>
     );
   }
 
@@ -64,7 +89,7 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
         </div>
         <div className="mt-0.5 flex items-center justify-center gap-1 text-[0.72rem] text-on-media-muted">
           <ExternalLink className="size-3" />
-          Can&apos;t be embedded — opens in a new tab
+          This site blocks embedding — opens in a new tab
         </div>
       </div>
     </a>
