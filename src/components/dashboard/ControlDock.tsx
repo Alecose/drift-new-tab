@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { BACKGROUNDS, randomBackground, thumb } from "@/lib/backgrounds";
 
 const ICONS: Record<WidgetType, typeof Clock> = {
   stock: BarChart3,
@@ -40,13 +41,6 @@ const ICONS: Record<WidgetType, typeof Clock> = {
   notes: StickyNote,
 };
 
-const PRESETS = [
-  { label: "Default", url: "" },
-  { label: "Dunes", url: "https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=2400&q=80" },
-  { label: "Coast", url: "https://images.unsplash.com/photo-1505144808419-1957a94ca61e?w=2400&q=80" },
-  { label: "Alpine", url: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=2400&q=80" },
-  { label: "Night", url: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=2400&q=80" },
-];
 
 interface Props {
   settings: DashboardSettings;
@@ -133,28 +127,55 @@ export function ControlDock({
               <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
                 Background
               </Label>
-              <div className="grid grid-cols-5 gap-2">
-                {PRESETS.map((p) => (
+              <div className="flex items-center justify-between">
+                <ToggleRow
+                  label="New photo every visit"
+                  checked={settings.rotateBackground}
+                  onChange={(v) => onUpdateSettings({ rotateBackground: v })}
+                />
+              </div>
+              <div className="grid max-h-44 grid-cols-5 gap-2 overflow-y-auto pr-1">
+                <button
+                  type="button"
+                  title="Default"
+                  onClick={() => {
+                    setBgInput("");
+                    onUpdateSettings({ backgroundUrl: null });
+                  }}
+                  className={cn(
+                    "h-11 rounded-lg border border-panel-foreground/15 transition-transform hover:scale-105",
+                    !settings.backgroundUrl && "ring-2 ring-panel-foreground/70",
+                  )}
+                  style={{ backgroundImage: "linear-gradient(140deg,#f5c98a,#7d9db1)" }}
+                />
+                {BACKGROUNDS.map((url, i) => (
                   <button
-                    key={p.label}
+                    key={url}
                     type="button"
-                    title={p.label}
+                    title={`Nature ${i + 1}`}
                     onClick={() => {
-                      setBgInput(p.url);
-                      onUpdateSettings({ backgroundUrl: p.url || null });
+                      setBgInput(url);
+                      onUpdateSettings({ backgroundUrl: url });
                     }}
                     className={cn(
-                      "h-12 rounded-lg border border-panel-foreground/15 bg-cover bg-center transition-transform hover:scale-105",
-                      (settings.backgroundUrl ?? "") === p.url && "ring-2 ring-panel-foreground/70",
+                      "h-11 rounded-lg border border-panel-foreground/15 bg-cover bg-center transition-transform hover:scale-105",
+                      settings.backgroundUrl === url && "ring-2 ring-panel-foreground/70",
                     )}
-                    style={
-                      p.url
-                        ? { backgroundImage: `url(${p.url}&w=200)` }
-                        : { backgroundImage: "linear-gradient(140deg,#f5c98a,#7d9db1)" }
-                    }
+                    style={{ backgroundImage: `url(${thumb(url)})` }}
                   />
                 ))}
               </div>
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  const url = randomBackground();
+                  setBgInput(url);
+                  onUpdateSettings({ backgroundUrl: url });
+                }}
+              >
+                Shuffle photo
+              </Button>
               <div className="flex gap-2">
                 <Input
                   value={bgInput}
@@ -241,6 +262,23 @@ export function ControlDock({
                     className="text-[0.75rem] capitalize"
                   >
                     {e === "duckduckgo" ? "DuckDuck" : e}
+                  </Button>
+                ))}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
+                Temperature
+              </Label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["celsius", "fahrenheit"] as const).map((u) => (
+                  <Button
+                    key={u}
+                    variant={settings.tempUnit === u ? "default" : "secondary"}
+                    onClick={() => onUpdateSettings({ tempUnit: u })}
+                  >
+                    {u === "celsius" ? "°C" : "°F"}
                   </Button>
                 ))}
               </div>
