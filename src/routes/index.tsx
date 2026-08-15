@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import defaultBg from "@/assets/bg-default.jpg";
+import { randomBackground } from "@/lib/backgrounds";
 import { ClockStrip } from "@/components/dashboard/ClockStrip";
 import { ControlDock } from "@/components/dashboard/ControlDock";
 import { SearchBar } from "@/components/dashboard/SearchBar";
@@ -47,13 +48,21 @@ function Dashboard() {
   const [configId, setConfigId] = useState<string | null>(null);
   const { settings, shortcuts, widgets } = state;
 
+  const [rotatingBg, setRotatingBg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (settings.rotateBackground && !settings.backgroundUrl) setRotatingBg(randomBackground());
+    else setRotatingBg(null);
+  }, [hydrated, settings.rotateBackground, settings.backgroundUrl]);
+
   const configWidget = widgets.find((w) => w.id === configId) ?? null;
 
   return (
     <main
       className="relative min-h-screen w-full overflow-hidden bg-cover bg-center bg-no-repeat"
       style={{
-        backgroundImage: `url(${settings.backgroundUrl ?? defaultBg})`,
+        backgroundImage: `url(${settings.backgroundUrl ?? rotatingBg ?? defaultBg})`,
         fontSize: `${settings.fontScale}rem`,
       }}
     >
@@ -96,7 +105,11 @@ function Dashboard() {
             onRemove={() => removeWidget(w.id)}
             onConfigure={w.type === "notes" ? undefined : () => setConfigId(w.id)}
           >
-            <WidgetRenderer widget={w} onChange={(patch) => updateWidget(w.id, patch)} />
+            <WidgetRenderer
+              widget={w}
+              tempUnit={settings.tempUnit}
+              onChange={(patch) => updateWidget(w.id, patch)}
+            />
           </WidgetFrame>
         ))}
 
