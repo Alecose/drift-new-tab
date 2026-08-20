@@ -42,7 +42,9 @@ function Dashboard() {
     removeWidget,
     addShortcut,
     removeShortcut,
+    setShortcuts,
     reset,
+
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
@@ -85,8 +87,14 @@ function Dashboard() {
       >
         <h1 className="sr-only">Personal browser dashboard</h1>
         {hydrated && settings.showShortcuts && (
-          <ShortcutRow shortcuts={shortcuts} onAdd={addShortcut} onRemove={removeShortcut} />
+          <ShortcutRow
+            shortcuts={shortcuts}
+            onAdd={addShortcut}
+            onRemove={removeShortcut}
+            onReorder={setShortcuts}
+          />
         )}
+
         {settings.showSearch && (
           <div className="flex w-full justify-center">
             <SearchBar engine={settings.searchEngine} />
