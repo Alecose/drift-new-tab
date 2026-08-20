@@ -42,7 +42,9 @@ function Dashboard() {
     removeWidget,
     addShortcut,
     removeShortcut,
+    setShortcuts,
     reset,
+
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
