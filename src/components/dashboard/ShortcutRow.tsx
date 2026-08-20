@@ -86,9 +86,9 @@ export function ShortcutRow({ shortcuts, onAdd, onRemove, onReorder }: Props) {
             overId === s.id && dragId && dragId !== s.id && "scale-110",
           )}
         >
-
           <a
             href={s.url}
+            draggable={false}
             className="flex size-14 items-center justify-center rounded-full bg-on-media/90 shadow-[0_10px_30px_-14px_oklch(0.15_0.02_260/70%)] transition-all duration-300 hover:-translate-y-1 hover:bg-on-media"
             title={hostOf(s.url)}
           >
@@ -97,10 +97,12 @@ export function ShortcutRow({ shortcuts, onAdd, onRemove, onReorder }: Props) {
               alt=""
               width={28}
               height={28}
+              draggable={false}
               className="size-7 rounded-md"
               loading="lazy"
             />
           </a>
+
           <span className="w-full truncate text-center text-[0.75rem] text-on-media text-shadow-media">
             {s.label}
           </span>
