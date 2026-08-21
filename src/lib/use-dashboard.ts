@@ -21,6 +21,7 @@ function load(): DashboardState {
     return {
       settings: { ...base.settings, ...(parsed.settings ?? {}) },
       shortcuts: parsed.shortcuts ?? base.shortcuts,
+      groups: parsed.groups ?? base.groups,
       widgets: parsed.widgets ?? base.widgets,
     };
   } catch {
@@ -93,8 +94,40 @@ export function useDashboard() {
     setState((s) => ({ ...s, widgets: s.widgets.filter((w) => w.id !== id) }));
   }, []);
 
-  const addShortcut = useCallback((label: string, url: string) => {
-    setState((s) => ({ ...s, shortcuts: [...s.shortcuts, { id: uid(), label, url }] }));
+  const addShortcut = useCallback((label: string, url: string, groupId?: string | null) => {
+    setState((s) => ({
+      ...s,
+      shortcuts: [...s.shortcuts, { id: uid(), label, url, groupId: groupId ?? null }],
+    }));
+  }, []);
+
+  const addGroup = useCallback((name: string, memberIds: string[] = []) => {
+    const id = uid();
+    setState((s) => ({
+      ...s,
+      groups: [...s.groups, { id, name }],
+      shortcuts: s.shortcuts.map((x) => (memberIds.includes(x.id) ? { ...x, groupId: id } : x)),
+    }));
+    return id;
+  }, []);
+
+  const renameGroup = useCallback((id: string, name: string) => {
+    setState((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, name } : g)) }));
+  }, []);
+
+  const removeGroup = useCallback((id: string) => {
+    setState((s) => ({
+      ...s,
+      groups: s.groups.filter((g) => g.id !== id),
+      shortcuts: s.shortcuts.map((x) => (x.groupId === id ? { ...x, groupId: null } : x)),
+    }));
+  }, []);
+
+  const moveShortcut = useCallback((id: string, groupId: string | null) => {
+    setState((s) => ({
+      ...s,
+      shortcuts: s.shortcuts.map((x) => (x.id === id ? { ...x, groupId } : x)),
+    }));
   }, []);
 
   const removeShortcut = useCallback((id: string) => {
@@ -117,6 +150,10 @@ export function useDashboard() {
     addShortcut,
     removeShortcut,
     setShortcuts,
+    addGroup,
+    renameGroup,
+    removeGroup,
+    moveShortcut,
     reset,
   };
 }

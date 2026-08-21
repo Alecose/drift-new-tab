@@ -43,12 +43,15 @@ function Dashboard() {
     addShortcut,
     removeShortcut,
     setShortcuts,
+    addGroup,
+    renameGroup,
+    removeGroup,
+    moveShortcut,
     reset,
-
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
-  const { settings, shortcuts, widgets } = state;
+  const { settings, shortcuts, groups, widgets } = state;
 
   const [rotatingBg, setRotatingBg] = useState<string | null>(null);
 
@@ -89,9 +92,14 @@ function Dashboard() {
         {hydrated && settings.showShortcuts && (
           <ShortcutRow
             shortcuts={shortcuts}
+            groups={groups}
             onAdd={addShortcut}
             onRemove={removeShortcut}
             onReorder={setShortcuts}
+            onAddGroup={addGroup}
+            onRenameGroup={renameGroup}
+            onRemoveGroup={removeGroup}
+            onMoveShortcut={moveShortcut}
           />
         )}
 

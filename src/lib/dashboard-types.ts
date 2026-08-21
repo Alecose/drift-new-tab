@@ -35,6 +35,12 @@ export interface Shortcut {
   id: string;
   label: string;
   url: string;
+  groupId?: string | null;
+}
+
+export interface ShortcutGroup {
+  id: string;
+  name: string;
 }
 
 export interface DashboardSettings {
@@ -54,6 +60,7 @@ export interface DashboardSettings {
 export interface DashboardState {
   settings: DashboardSettings;
   shortcuts: Shortcut[];
+  groups: ShortcutGroup[];
   widgets: Widget[];
 }
 
@@ -94,6 +101,7 @@ export const defaultState = (): DashboardState => ({
     { id: uid(), label: "X", url: "https://x.com" },
     { id: uid(), label: "Wikipedia", url: "https://wikipedia.org" },
   ],
+  groups: [],
   widgets: [
     {
       id: uid(),
