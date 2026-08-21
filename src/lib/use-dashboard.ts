@@ -21,6 +21,7 @@ function load(): DashboardState {
     return {
       settings: { ...base.settings, ...(parsed.settings ?? {}) },
       shortcuts: parsed.shortcuts ?? base.shortcuts,
+      groups: parsed.groups ?? base.groups,
       widgets: parsed.widgets ?? base.widgets,
     };
   } catch {
