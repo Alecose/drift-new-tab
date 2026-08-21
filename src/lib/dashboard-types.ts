@@ -101,6 +101,7 @@ export const defaultState = (): DashboardState => ({
     { id: uid(), label: "X", url: "https://x.com" },
     { id: uid(), label: "Wikipedia", url: "https://wikipedia.org" },
   ],
+  groups: [],
   widgets: [
     {
       id: uid(),
