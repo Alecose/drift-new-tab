@@ -43,8 +43,11 @@ function Dashboard() {
     addShortcut,
     removeShortcut,
     setShortcuts,
+    addGroup,
+    renameGroup,
+    removeGroup,
+    moveShortcut,
     reset,
-
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
