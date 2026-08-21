@@ -35,6 +35,12 @@ export interface Shortcut {
   id: string;
   label: string;
   url: string;
+  groupId?: string | null;
+}
+
+export interface ShortcutGroup {
+  id: string;
+  name: string;
 }
 
 export interface DashboardSettings {
