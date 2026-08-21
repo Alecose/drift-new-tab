@@ -92,9 +92,14 @@ function Dashboard() {
         {hydrated && settings.showShortcuts && (
           <ShortcutRow
             shortcuts={shortcuts}
+            groups={groups}
             onAdd={addShortcut}
             onRemove={removeShortcut}
             onReorder={setShortcuts}
+            onAddGroup={addGroup}
+            onRenameGroup={renameGroup}
+            onRemoveGroup={removeGroup}
+            onMoveShortcut={moveShortcut}
           />
         )}
 
