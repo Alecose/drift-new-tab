@@ -150,6 +150,10 @@ export function useDashboard() {
     addShortcut,
     removeShortcut,
     setShortcuts,
+    addGroup,
+    renameGroup,
+    removeGroup,
+    moveShortcut,
     reset,
   };
 }
