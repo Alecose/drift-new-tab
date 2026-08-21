@@ -60,6 +60,7 @@ export interface DashboardSettings {
 export interface DashboardState {
   settings: DashboardSettings;
   shortcuts: Shortcut[];
+  groups: ShortcutGroup[];
   widgets: Widget[];
 }
 
