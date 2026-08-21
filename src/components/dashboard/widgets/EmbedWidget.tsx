@@ -11,8 +11,9 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
   const url = widget.config.url;
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [force, setForce] = useState(false);
 
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["embeddable", url],
     queryFn: () => checkFn({ data: { url: url! } }),
     enabled: Boolean(url),
@@ -23,13 +24,12 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
   const loadedRef = useRef(loaded);
   loadedRef.current = loaded;
 
-  // Reset the attempt whenever the URL changes, then give the frame a moment
-  // to paint before falling back to the shortcut card.
   useEffect(() => {
     setFailed(false);
     setLoaded(false);
+    setForce(false);
     if (!url) return;
-    const t = setTimeout(() => setFailed((f) => (loadedRef.current ? f : true)), 6000);
+    const t = setTimeout(() => setFailed((f) => (loadedRef.current ? f : true)), 8000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
@@ -42,18 +42,30 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     );
   }
 
-  const blocked = failed && !loaded && data?.embeddable === false;
+  const title = widget.config.title ?? data?.title ?? hostOf(url);
+  const knownBlocked = data?.embeddable === false;
+  const showFrame = force || (!knownBlocked && !(failed && !loaded));
 
-  if (!blocked) {
+  if (isPending && !force) {
+    return (
+      <div className="flex h-full items-center justify-center px-2 text-[0.78rem] text-on-media-muted text-shadow-media">
+        Loading {hostOf(url)}…
+      </div>
+    );
+  }
+
+  if (showFrame) {
     return (
       <div className="relative h-full w-full">
         <iframe
+          key={url}
           src={url}
-          title={widget.config.title ?? data?.title ?? hostOf(url)}
+          title={title}
           onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
           className="h-full w-full rounded-xl border-0 bg-background"
           referrerPolicy="no-referrer-when-downgrade"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          allow="clipboard-write; fullscreen"
         />
         <a
           href={url}
@@ -69,29 +81,37 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
   }
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="group/link flex h-full flex-col items-center justify-center gap-3 rounded-xl px-4 text-center text-shadow-media transition-transform duration-300 hover:scale-[1.02]"
-    >
-      <img
-        src={faviconFor(url)}
-        alt=""
-        width={40}
-        height={40}
-        className="size-10 rounded-xl"
-        loading="lazy"
-      />
-      <div>
-        <div className="text-[1em] font-medium text-on-media">
-          {widget.config.title ?? data?.title ?? hostOf(url)}
-        </div>
-        <div className="mt-0.5 flex items-center justify-center gap-1 text-[0.72rem] text-on-media-muted">
+    <div className="flex h-full flex-col items-center justify-center gap-3 rounded-xl px-4 text-center text-shadow-media">
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="flex flex-col items-center gap-2 transition-transform duration-300 hover:scale-[1.03]"
+      >
+        <img
+          src={faviconFor(url)}
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 rounded-xl"
+          loading="lazy"
+        />
+        <div className="text-[1em] font-medium text-on-media">{title}</div>
+        <div className="flex items-center justify-center gap-1 text-[0.72rem] text-on-media-muted">
           <ExternalLink className="size-3" />
           This site blocks embedding — opens in a new tab
         </div>
-      </div>
-    </a>
+      </a>
+      <button
+        type="button"
+        onClick={() => {
+          setForce(true);
+          setFailed(false);
+        }}
+        className="glass-surface rounded-full px-3 py-1 text-[0.7rem] text-on-media transition-transform hover:scale-105"
+      >
+        Try embedding anyway
+      </button>
+    </div>
   );
 }
