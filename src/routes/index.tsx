@@ -51,7 +51,7 @@ function Dashboard() {
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
-  const { settings, shortcuts, widgets } = state;
+  const { settings, shortcuts, groups, widgets } = state;
 
   const [rotatingBg, setRotatingBg] = useState<string | null>(null);
 
