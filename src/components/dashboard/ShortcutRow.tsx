@@ -52,6 +52,15 @@ export function ShortcutRow({
   const [label, setLabel] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [overMode, setOverMode] = useState<"group" | "reorder" | null>(null);
+
+  // Dropping near the middle of a tile merges the two sites into a group;
+  // dropping on the outer edges just swaps positions.
+  const intentFor = (e: React.DragEvent<HTMLElement>): "group" | "reorder" => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    return ratio > 0.28 && ratio < 0.72 ? "group" : "reorder";
+  };
   const [renaming, setRenaming] = useState<ShortcutGroup | null>(null);
   const [groupName, setGroupName] = useState("");
 
@@ -121,7 +130,9 @@ export function ShortcutRow({
                 <button
                   type="button"
                   aria-label={`Open ${g.name} group`}
-                  className={cn(circle, "grid grid-cols-2 gap-0.5 p-2")}
+                  className={cn(
+                    "glass-surface grid size-14 grid-cols-2 place-items-center gap-0.5 rounded-full p-2 transition-all duration-300 hover:-translate-y-1",
+                  )}
                   title={`${members.length} sites`}
                 >
                   {members.slice(0, 4).map((m) => (
@@ -233,19 +244,42 @@ export function ShortcutRow({
             e.preventDefault();
             e.dataTransfer.dropEffect = "move";
             if (overId !== s.id) setOverId(s.id);
+            const next = intentFor(e);
+            if (next !== overMode) setOverMode(next);
           }}
-          onDragLeave={() => setOverId((v) => (v === s.id ? null : v))}
+          onDragLeave={() =>
+            setOverId((v) => {
+              if (v !== s.id) return v;
+              setOverMode(null);
+              return null;
+            })
+          }
           onDrop={(e) => {
             e.preventDefault();
             const id = dragId ?? e.dataTransfer.getData("text/plain");
-            if (id) move(id, s.id);
+            const mode = intentFor(e);
+            if (id && id !== s.id) {
+              if (mode === "group") {
+                const gid = onAddGroup("New group", [id, s.id]);
+                setRenaming({ id: gid, name: "New group" });
+                setGroupName("New group");
+              } else {
+                move(id, s.id);
+              }
+            }
             setDragId(null);
             setOverId(null);
+            setOverMode(null);
           }}
           className={cn(
             "group relative flex w-16 cursor-grab flex-col items-center gap-2 transition-transform duration-200 active:cursor-grabbing",
             dragId === s.id && "scale-95 opacity-50",
             overId === s.id && dragId && dragId !== s.id && "scale-110",
+            overId === s.id &&
+              dragId &&
+              dragId !== s.id &&
+              overMode === "group" &&
+              "rounded-2xl ring-2 ring-on-media/70",
           )}
         >
           <a href={s.url} draggable={false} className={circle} title={hostOf(s.url)}>

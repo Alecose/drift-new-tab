@@ -140,9 +140,30 @@ export function useDashboard() {
 
   const reset = useCallback(() => setState(defaultState()), []);
 
+  const exportState = useCallback(() => JSON.stringify(state, null, 2), [state]);
+
+  const importState = useCallback((raw: string) => {
+    try {
+      const parsed = JSON.parse(raw) as Partial<DashboardState>;
+      if (!parsed || typeof parsed !== "object") return false;
+      const base = defaultState();
+      setState({
+        settings: { ...base.settings, ...(parsed.settings ?? {}) },
+        shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
+        groups: Array.isArray(parsed.groups) ? parsed.groups : [],
+        widgets: Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   return {
     state,
     hydrated,
+    exportState,
+    importState,
     updateSettings,
     addWidget,
     updateWidget,
