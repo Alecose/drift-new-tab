@@ -45,28 +45,81 @@ export const getStockQuote = createServerFn({ method: "GET" })
     };
   });
 
+const COIN_SYMBOLS: Record<string, string> = {
+  bitcoin: "BTC",
+  ethereum: "ETH",
+  solana: "SOL",
+  cardano: "ADA",
+  dogecoin: "DOGE",
+  ripple: "XRP",
+  litecoin: "LTC",
+  polkadot: "DOT",
+  chainlink: "LINK",
+  avalanche: "AVAX",
+  "avalanche-2": "AVAX",
+  "matic-network": "MATIC",
+  binancecoin: "BNB",
+};
+
 export const getCryptoQuote = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ coin: z.string().min(1).max(40) }).parse(data))
   .handler(async ({ data }): Promise<Quote> => {
     const coin = data.coin.trim().toLowerCase();
-    const res = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(coin)}&vs_currencies=usd&include_24hr_change=true`,
-      { headers: { Accept: "application/json" } },
-    );
-    if (!res.ok) throw new Error(`Price unavailable for ${coin}`);
-    const json = (await res.json()) as Record<string, { usd?: number; usd_24h_change?: number }>;
-    const entry = json[coin];
-    if (!entry?.usd) throw new Error(`Price unavailable for ${coin}`);
-    const pct = entry.usd_24h_change ?? 0;
-    return {
-      symbol: coin.toUpperCase(),
-      name: coin.replace(/-/g, " "),
-      price: entry.usd,
-      change: (entry.usd * pct) / 100,
-      changePercent: pct,
-      currency: "USD",
-    };
+    const name = coin.replace(/-/g, " ");
+
+    // 1) CoinGecko (rate-limited without a key, so failures are expected)
+    try {
+      const res = await fetch(
+        `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(coin)}&vs_currencies=usd&include_24hr_change=true`,
+        { headers: { Accept: "application/json" } },
+      );
+      if (res.ok) {
+        const json = (await res.json()) as Record<string, { usd?: number; usd_24h_change?: number }>;
+        const entry = json[coin];
+        if (entry?.usd) {
+          const pct = entry.usd_24h_change ?? 0;
+          return {
+            symbol: COIN_SYMBOLS[coin] ?? coin.toUpperCase(),
+            name,
+            price: entry.usd,
+            change: (entry.usd * pct) / 100,
+            changePercent: pct,
+            currency: "USD",
+          };
+        }
+      }
+    } catch {
+      // fall through to backup source
+    }
+
+    // 2) Fallback: Binance 24h ticker by symbol
+    const ticker = COIN_SYMBOLS[coin] ?? coin.toUpperCase();
+    try {
+      const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${ticker}USDT`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        const j = (await res.json()) as { lastPrice?: string; priceChangePercent?: string };
+        const price = Number(j.lastPrice);
+        if (Number.isFinite(price) && price > 0) {
+          const pct = Number(j.priceChangePercent) || 0;
+          return {
+            symbol: ticker,
+            name,
+            price,
+            change: (price * pct) / 100,
+            changePercent: pct,
+            currency: "USD",
+          };
+        }
+      }
+    } catch {
+      // fall through
+    }
+
+    throw new Error(`Price unavailable for ${coin}`);
   });
+
 
 export interface FeedItem {
   title: string;
