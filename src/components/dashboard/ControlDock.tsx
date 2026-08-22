@@ -284,6 +284,62 @@ export function ControlDock({
               </div>
             </section>
 
+            <section className="space-y-3">
+              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
+                Transfer setup
+              </Label>
+              <p className="text-[0.75rem] leading-relaxed text-panel-foreground/60">
+                Copy this code to move your shortcuts, widgets and look to another browser or person —
+                or paste theirs in and apply.
+              </p>
+              <Textarea
+                value={dataText}
+                onChange={(e) => {
+                  setDataText(e.target.value);
+                  setStatus(null);
+                }}
+                spellCheck={false}
+                className="h-32 resize-none font-mono text-[0.68rem]"
+              />
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    const text = onExport();
+                    setDataText(text);
+                    void navigator.clipboard?.writeText(text).then(
+                      () => setStatus("Copied to clipboard"),
+                      () => setStatus("Select the text above to copy"),
+                    );
+                  }}
+                >
+                  Copy
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      const text = await navigator.clipboard.readText();
+                      setDataText(text);
+                      setStatus("Pasted — press Apply");
+                    } catch {
+                      setStatus("Paste manually into the box");
+                    }
+                  }}
+                >
+                  Paste
+                </Button>
+                <Button
+                  onClick={() => {
+                    setStatus(onImport(dataText) ? "Setup applied" : "That code isn’t valid");
+                  }}
+                >
+                  Apply
+                </Button>
+              </div>
+              {status && <p className="text-[0.72rem] text-panel-foreground/60">{status}</p>}
+            </section>
+
             <Button variant="ghost" onClick={onReset} className="w-full text-panel-foreground/70">
               Reset everything
             </Button>
