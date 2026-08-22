@@ -97,7 +97,7 @@ export function ShortcutRow({
 
   const tileLabel = "w-full truncate text-center text-[0.75rem] text-on-media text-shadow-media";
   const circle =
-    "flex size-14 items-center justify-center rounded-full bg-on-media/90 shadow-[0_10px_30px_-14px_oklch(0.15_0.02_260/70%)] transition-all duration-300 hover:-translate-y-1 hover:bg-on-media";
+    "glass-surface flex size-14 items-center justify-center rounded-full shadow-[0_10px_30px_-14px_oklch(0.15_0.02_260/70%)] transition-all duration-300 hover:-translate-y-1";
 
   return (
     <div className="flex flex-wrap items-start justify-center gap-x-5 gap-y-4 sm:gap-x-7">
