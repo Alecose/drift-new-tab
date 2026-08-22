@@ -130,7 +130,9 @@ export function ShortcutRow({
                 <button
                   type="button"
                   aria-label={`Open ${g.name} group`}
-                  className={cn(circle, "grid grid-cols-2 gap-0.5 p-2")}
+                  className={cn(
+                    "glass-surface grid size-14 grid-cols-2 place-items-center gap-0.5 rounded-full p-2 transition-all duration-300 hover:-translate-y-1",
+                  )}
                   title={`${members.length} sites`}
                 >
                   {members.slice(0, 4).map((m) => (
