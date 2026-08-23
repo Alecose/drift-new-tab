@@ -21,7 +21,7 @@ export default defineConfig({
     ],
   },
   build: {
-    outDir: r("./dist"),
+    outDir: r("./dist/extension"),
     emptyOutDir: true,
     target: "chrome110",
     assetsInlineLimit: 0,
