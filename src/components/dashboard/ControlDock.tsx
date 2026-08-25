@@ -42,7 +42,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { BACKGROUNDS, randomBackground, thumb } from "@/lib/backgrounds";
+import { BackgroundPicker } from "@/components/dashboard/BackgroundPicker";
 import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
 import { TransferPanel } from "@/components/dashboard/TransferPanel";
 import { sanitizeTheme } from "@/lib/theme";
@@ -155,48 +155,29 @@ export function ControlDock({
                   onChange={(v) => onUpdateSettings({ rotateBackground: v })}
                 />
               </div>
-              <div className="grid max-h-44 grid-cols-5 gap-2 overflow-y-auto pr-1">
-                <button
-                  type="button"
-                  title="Default"
-                  onClick={() => {
-                    setBgInput("");
-                    onUpdateSettings({ backgroundUrl: null });
-                  }}
-                  className={cn(
-                    "h-11 rounded-lg border border-panel-foreground/15 transition-transform hover:scale-105",
-                    !settings.backgroundUrl && "ring-2 ring-panel-foreground/70",
-                  )}
-                  style={{ backgroundImage: "linear-gradient(140deg,#f5c98a,#7d9db1)" }}
-                />
-                {BACKGROUNDS.map((url, i) => (
-                  <button
-                    key={url}
-                    type="button"
-                    title={`Nature ${i + 1}`}
-                    onClick={() => {
-                      setBgInput(url);
-                      onUpdateSettings({ backgroundUrl: url });
-                    }}
-                    className={cn(
-                      "h-11 rounded-lg border border-panel-foreground/15 bg-cover bg-center transition-transform hover:scale-105",
-                      settings.backgroundUrl === url && "ring-2 ring-panel-foreground/70",
-                    )}
-                    style={{ backgroundImage: `url(${thumb(url)})` }}
-                  />
-                ))}
-              </div>
-              <Button
-                variant="secondary"
-                className="w-full"
+              <button
+                type="button"
+                title="Default"
                 onClick={() => {
-                  const url = randomBackground();
+                  setBgInput("");
+                  onUpdateSettings({ backgroundUrl: null });
+                }}
+                className={cn(
+                  "h-9 w-full rounded-lg border border-panel-foreground/15 text-[0.68rem] text-panel-foreground/70 transition-transform hover:scale-[1.02]",
+                  !settings.backgroundUrl && "ring-2 ring-panel-foreground/70",
+                )}
+                style={{ backgroundImage: "linear-gradient(140deg,#f5c98a,#7d9db1)" }}
+              >
+                Default photo
+              </button>
+              <BackgroundPicker
+                value={settings.backgroundUrl}
+                onSelect={(url) => {
                   setBgInput(url);
                   onUpdateSettings({ backgroundUrl: url });
                 }}
-              >
-                Shuffle photo
-              </Button>
+              />
+
               <div className="flex gap-2">
                 <Input
                   value={bgInput}
