@@ -33,8 +33,11 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     seen.add(id);
     // v2 data had no layer order and could hold off-screen coordinates.
     const z = typeof w.z === "number" && Number.isFinite(w.z) ? w.z : i + 1;
-    const x = Number.isFinite(w.x) ? Math.min(Math.max(w.x, 0), 0.98) : 0.1;
-    const y = Number.isFinite(w.y) ? Math.min(Math.max(w.y, 0), 0.98) : 0.2;
+    // 0.88 (not 0.98) keeps a rescued widget grabbable: at 98% only a sliver of
+    // it would remain on screen.
+    const x = Number.isFinite(w.x) ? Math.min(Math.max(w.x, 0), 0.88) : 0.1;
+    const y = Number.isFinite(w.y) ? Math.min(Math.max(w.y, 0), 0.88) : 0.2;
+
     const width = Number.isFinite(w.w) ? Math.max(w.w, MIN_W) : 200;
     const height = Number.isFinite(w.h) ? Math.max(w.h, MIN_H) : 120;
     // v3 data had no per-widget colour override.
