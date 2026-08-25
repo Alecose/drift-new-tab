@@ -246,7 +246,14 @@ export function useDashboard() {
     setState(defaultState());
   }, []);
 
-  const exportState = useCallback(() => JSON.stringify(state, null, 2), [state]);
+  /** One compressed, copyable DRIFT1 line with no secrets in it. */
+  const exportCode = useCallback(() => encodeConfig(state), [state]);
+
+  /** Applies an already-validated transfer payload through the migrator. */
+  const applyImport = useCallback((payload: Partial<DashboardState>) => {
+    setState(migrateState(payload));
+  }, []);
+
 
   const importState = useCallback((raw: string) => {
     try {
