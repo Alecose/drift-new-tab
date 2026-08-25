@@ -58,6 +58,8 @@ export interface DashboardSettings {
 }
 
 export interface DashboardState {
+  /** persisted format version; see STATE_VERSION */
+  version?: number;
   settings: DashboardSettings;
   shortcuts: Shortcut[];
   groups: ShortcutGroup[];
