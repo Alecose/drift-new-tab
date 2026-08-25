@@ -134,7 +134,15 @@ export function DashboardApp() {
         widget={configWidget}
         onClose={() => setConfigId(null)}
         onSave={updateWidget}
+        takenKeys={widgets
+          .filter((w) => w.id !== configId && (w.type === "stock" || w.type === "crypto"))
+          .map((w) =>
+            w.type === "crypto"
+              ? `crypto:${(w.config.coin ?? "").toLowerCase()}`
+              : `stock:${(w.config.symbol ?? "").toLowerCase()}`,
+          )}
       />
+
     </main>
   );
 }
