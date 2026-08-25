@@ -4,6 +4,9 @@
 // background the user picked. Nothing here is written to persisted settings, so
 // turning the feature off restores the user's own choice instantly.
 
+import { photoById, randomBackground } from "@/lib/backgrounds";
+
+
 export type WeatherMood =
   | "clear-day"
   | "clear-night"
@@ -14,19 +17,21 @@ export type WeatherMood =
   | "snow"
   | "storm";
 
-const photo = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=2400&q=80`;
+// Moods reuse photos from Drift's own licensed background library, so nothing
+// here hotlinks a third-party image host.
+const photo = (id: string) => photoById(id)?.url ?? randomBackground();
 
 const MOOD_PHOTOS: Record<WeatherMood, string> = {
-  "clear-day": photo("photo-1472214103451-9374bd1c798e"), // sunlit valley
-  "clear-night": photo("photo-1519681393784-d120267933ba"), // starry mountain
-  "cloudy-day": photo("photo-1470071459604-3b5ec3a7fe05"), // foggy peaks
-  "cloudy-night": photo("photo-1500534314209-a25ddb2bd429"), // misty lake
-  fog: photo("photo-1502082553048-f009c37129b9"), // birch forest haze
-  rain: photo("photo-1433086966358-54859d0ed716"), // waterfall, wet stone
-  snow: photo("photo-1464822759023-fed622ff2c3b"), // alpine ridge
-  storm: photo("photo-1470252649378-9c29740c9fa8"), // dramatic sky
+  "clear-day": photo("nature-20"), // Peyto Lake, bright day
+  "clear-night": photo("space-16"), // beneath the Milky Way
+  "cloudy-day": photo("nature-21"), // receding fog over a lake
+  "cloudy-night": photo("space-21"), // starry night sky
+  fog: photo("nature-15"), // sunrise haze over Lake Sylvester
+  rain: photo("nature-10"), // overcast alpine lake
+  snow: photo("nature-19"), // snowy Himalayan valley
+  storm: photo("nature-05"), // dramatic rock formations
 };
+
 
 /** Maps an Open-Meteo WMO weather code plus day/night to a background mood. */
 export function weatherMood(code: number, isDay: boolean): WeatherMood {
