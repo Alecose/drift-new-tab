@@ -42,7 +42,6 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { randomBackground } from "@/lib/backgrounds";
 import { BackgroundPicker } from "@/components/dashboard/BackgroundPicker";
 import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
 import { TransferPanel } from "@/components/dashboard/TransferPanel";
