@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderPlus, Pencil, Plus, X } from "lucide-react";
+import { FolderMinus, FolderPlus, MoveRight, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Shortcut, ShortcutGroup } from "@/lib/dashboard-types";
 import { faviconFor, hostOf, labelFor, normalizeUrl } from "@/lib/site-utils";
 import {
@@ -28,44 +28,77 @@ interface Props {
   groups: ShortcutGroup[];
   onAdd: (label: string, url: string, groupId?: string | null) => void;
   onRemove: (id: string) => void;
-  onReorder: (shortcuts: Shortcut[]) => void;
   onAddGroup: (name: string, memberIds?: string[]) => string;
   onRenameGroup: (id: string, name: string) => void;
   onRemoveGroup: (id: string) => void;
-  onMoveShortcut: (id: string, groupId: string | null) => void;
+  /** Moves an item to a group (null = main row) before `beforeId`, or last. */
+  onPlaceShortcut: (id: string, groupId: string | null, beforeId?: string | null) => void;
 }
+
+type Side = "before" | "after";
+type Insert = { id: string; side: Side } | null;
 
 export function ShortcutRow({
   shortcuts,
   groups,
   onAdd,
   onRemove,
-  onReorder,
   onAddGroup,
   onRenameGroup,
   onRemoveGroup,
-  onMoveShortcut,
+  onPlaceShortcut,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [addTarget, setAddTarget] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   const [label, setLabel] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
-  const [overId, setOverId] = useState<string | null>(null);
-  const [overMode, setOverMode] = useState<"group" | "reorder" | null>(null);
-
-  // Dropping near the middle of a tile merges the two sites into a group;
-  // dropping on the outer edges just swaps positions.
-  const intentFor = (e: React.DragEvent<HTMLElement>): "group" | "reorder" => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = (e.clientX - rect.left) / rect.width;
-    return ratio > 0.28 && ratio < 0.72 ? "group" : "reorder";
-  };
+  const [overGroup, setOverGroup] = useState<string | null>(null);
+  const [insert, setInsert] = useState<Insert>(null);
+  const [mergeId, setMergeId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ShortcutGroup | null>(null);
   const [groupName, setGroupName] = useState("");
 
   const loose = shortcuts.filter((s) => !s.groupId);
   const membersOf = (id: string) => shortcuts.filter((s) => s.groupId === id);
+
+  const clearDrag = () => {
+    setDragId(null);
+    setOverGroup(null);
+    setInsert(null);
+    setMergeId(null);
+  };
+
+  const sideFor = (e: React.DragEvent<HTMLElement>): Side => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return e.clientX - rect.left < rect.width / 2 ? "before" : "after";
+  };
+
+  // On the main row, the middle of a tile merges the two sites into a group;
+  // the outer edges insert at that position instead.
+  const isMergeZone = (e: React.DragEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    return ratio > 0.3 && ratio < 0.7;
+  };
+
+  /** Resolves an insertion target into the id the moved item should sit before. */
+  const beforeIdFor = (list: Shortcut[], targetId: string, side: Side) => {
+    const index = list.findIndex((s) => s.id === targetId);
+    if (index < 0) return null;
+    if (side === "before") return targetId;
+    const next = list[index + 1];
+    return next ? next.id : null;
+  };
+
+  const startDrag = (e: React.DragEvent<HTMLElement>, id: string) => {
+    setDragId(id);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", id);
+  };
+
+  const dropId = (e: React.DragEvent<HTMLElement>) =>
+    dragId ?? e.dataTransfer.getData("text/plain") ?? null;
 
   const submit = () => {
     const normalized = normalizeUrl(url);
@@ -83,21 +116,11 @@ export function ShortcutRow({
     setOpen(true);
   };
 
-  const move = (fromId: string, toId: string) => {
-    if (fromId === toId) return;
-    const from = shortcuts.findIndex((s) => s.id === fromId);
-    const to = shortcuts.findIndex((s) => s.id === toId);
-    if (from < 0 || to < 0) return;
-    const next = [...shortcuts];
-    const [item] = next.splice(from, 1);
-    if (!item) return;
-    next.splice(to, 0, item);
-    onReorder(next);
-  };
-
   const tileLabel = "w-full truncate text-center text-[0.75rem] text-on-media text-shadow-media";
   const circle =
     "glass-surface flex size-14 items-center justify-center rounded-full shadow-[0_10px_30px_-14px_oklch(0.15_0.02_260/70%)] transition-all duration-300 hover:-translate-y-1";
+  const marker =
+    "pointer-events-none absolute top-1 h-14 w-[3px] rounded-full bg-on-media/80 shadow-[0_0_12px_oklch(1_0_0/60%)]";
 
   return (
     <div className="flex flex-wrap items-start justify-center gap-x-5 gap-y-4 sm:gap-x-7">
@@ -110,19 +133,19 @@ export function ShortcutRow({
               if (!dragId) return;
               e.preventDefault();
               e.dataTransfer.dropEffect = "move";
-              if (overId !== g.id) setOverId(g.id);
+              if (overGroup !== g.id) setOverGroup(g.id);
+              if (insert) setInsert(null);
             }}
-            onDragLeave={() => setOverId((v) => (v === g.id ? null : v))}
+            onDragLeave={() => setOverGroup((v) => (v === g.id ? null : v))}
             onDrop={(e) => {
               e.preventDefault();
-              const id = dragId ?? e.dataTransfer.getData("text/plain");
-              if (id) onMoveShortcut(id, g.id);
-              setDragId(null);
-              setOverId(null);
+              const id = dropId(e);
+              if (id) onPlaceShortcut(id, g.id, null);
+              clearDrag();
             }}
             className={cn(
               "group relative flex w-16 flex-col items-center gap-2 transition-transform duration-200",
-              overId === g.id && dragId && "scale-110",
+              overGroup === g.id && dragId && "scale-110",
             )}
           >
             <Popover>
@@ -132,8 +155,9 @@ export function ShortcutRow({
                   aria-label={`Open ${g.name} group`}
                   className={cn(
                     "glass-surface grid size-14 grid-cols-2 place-items-center gap-0.5 rounded-full p-2 transition-all duration-300 hover:-translate-y-1",
+                    overGroup === g.id && dragId && "ring-2 ring-on-media/70",
                   )}
-                  title={`${members.length} sites`}
+                  title={`${members.length} ${members.length === 1 ? "site" : "sites"}`}
                 >
                   {members.slice(0, 4).map((m) => (
                     <img
@@ -147,7 +171,7 @@ export function ShortcutRow({
                     />
                   ))}
                   {members.length === 0 && (
-                    <span className="col-span-2 text-[0.6rem] text-background">empty</span>
+                    <span className="col-span-2 text-[0.6rem] text-on-media">empty</span>
                   )}
                 </button>
               </PopoverTrigger>
@@ -171,19 +195,56 @@ export function ShortcutRow({
                     </button>
                     <button
                       type="button"
-                      aria-label="Delete group"
+                      aria-label={`Delete group ${g.name}`}
+                      title="Delete group (sites return to the main row)"
                       onClick={() => onRemoveGroup(g.id)}
                       className="rounded-md p-1 opacity-60 transition-opacity hover:opacity-100"
                     >
-                      <X className="size-3.5" />
+                      <Trash2 className="size-3.5" />
                     </button>
                   </div>
                 </div>
+
                 <div className="grid max-h-64 grid-cols-3 gap-3 overflow-y-auto">
                   {members.map((m) => (
-                    <div key={m.id} className="group/i relative flex flex-col items-center gap-1.5">
+                    <div
+                      key={m.id}
+                      draggable
+                      onDragStart={(e) => startDrag(e, m.id)}
+                      onDragEnd={clearDrag}
+                      onDragOver={(e) => {
+                        if (!dragId || dragId === m.id) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        const side = sideFor(e);
+                        if (insert?.id !== m.id || insert.side !== side) setInsert({ id: m.id, side });
+                      }}
+                      onDragLeave={() => setInsert((v) => (v?.id === m.id ? null : v))}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const id = dropId(e);
+                        if (id && id !== m.id) {
+                          onPlaceShortcut(id, g.id, beforeIdFor(members, m.id, sideFor(e)));
+                        }
+                        clearDrag();
+                      }}
+                      className={cn(
+                        "group/i relative flex cursor-grab flex-col items-center gap-1.5 active:cursor-grabbing",
+                        dragId === m.id && "opacity-40",
+                      )}
+                    >
+                      {insert?.id === m.id && (
+                        <span
+                          className={cn(
+                            "pointer-events-none absolute top-0 h-11 w-[3px] rounded-full bg-panel-foreground/80",
+                            insert.side === "before" ? "-left-1.5" : "-right-1.5",
+                          )}
+                        />
+                      )}
                       <a
                         href={m.url}
+                        draggable={false}
                         title={hostOf(m.url)}
                         className="flex size-11 items-center justify-center rounded-full bg-panel-foreground/10 transition-transform hover:-translate-y-0.5"
                       >
@@ -192,6 +253,7 @@ export function ShortcutRow({
                           alt=""
                           width={22}
                           height={22}
+                          draggable={false}
                           className="size-[22px] rounded-md"
                           loading="lazy"
                         />
@@ -199,6 +261,40 @@ export function ShortcutRow({
                       <span className="w-full truncate text-center text-[0.68rem] text-panel-foreground/70">
                         {m.label}
                       </span>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`Move ${m.label}`}
+                            className="absolute -left-1 -top-1 rounded-full bg-panel p-0.5 opacity-0 transition-opacity group-hover/i:opacity-100"
+                          >
+                            <MoveRight className="size-3" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="start"
+                          className="border-border/40 bg-panel text-panel-foreground backdrop-blur-xl"
+                        >
+                          <DropdownMenuItem onClick={() => onPlaceShortcut(m.id, null, null)}>
+                            <FolderMinus className="size-3.5" /> Move out of group
+                          </DropdownMenuItem>
+                          {groups.filter((o) => o.id !== g.id).length > 0 && (
+                            <DropdownMenuSeparator />
+                          )}
+                          {groups
+                            .filter((o) => o.id !== g.id)
+                            .map((o) => (
+                              <DropdownMenuItem
+                                key={o.id}
+                                onClick={() => onPlaceShortcut(m.id, o.id, null)}
+                              >
+                                Move to “{o.name}”
+                              </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+
                       <button
                         type="button"
                         aria-label={`Remove ${m.label}`}
@@ -209,6 +305,7 @@ export function ShortcutRow({
                       </button>
                     </div>
                   ))}
+
                   <button
                     type="button"
                     onClick={() => openAdd(g.id)}
@@ -220,6 +317,13 @@ export function ShortcutRow({
                     <span className="text-[0.68rem] text-panel-foreground/70">Add</span>
                   </button>
                 </div>
+
+                {members.length === 0 && (
+                  <p className="mt-3 text-[0.7rem] text-panel-foreground/60">
+                    This group is empty — drag a site onto its circle, add one above, or delete the
+                    group.
+                  </p>
+                )}
               </PopoverContent>
             </Popover>
             <span className={tileLabel}>{g.name}</span>
@@ -231,57 +335,49 @@ export function ShortcutRow({
         <div
           key={s.id}
           draggable
-          onDragStart={(e) => {
-            setDragId(s.id);
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", s.id);
-          }}
-          onDragEnd={() => {
-            setDragId(null);
-            setOverId(null);
-          }}
+          onDragStart={(e) => startDrag(e, s.id)}
+          onDragEnd={clearDrag}
           onDragOver={(e) => {
+            if (!dragId || dragId === s.id) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = "move";
-            if (overId !== s.id) setOverId(s.id);
-            const next = intentFor(e);
-            if (next !== overMode) setOverMode(next);
+            if (isMergeZone(e)) {
+              if (mergeId !== s.id) setMergeId(s.id);
+              if (insert) setInsert(null);
+              return;
+            }
+            const side = sideFor(e);
+            if (mergeId) setMergeId(null);
+            if (insert?.id !== s.id || insert.side !== side) setInsert({ id: s.id, side });
           }}
-          onDragLeave={() =>
-            setOverId((v) => {
-              if (v !== s.id) return v;
-              setOverMode(null);
-              return null;
-            })
-          }
+          onDragLeave={() => {
+            setInsert((v) => (v?.id === s.id ? null : v));
+            setMergeId((v) => (v === s.id ? null : v));
+          }}
           onDrop={(e) => {
             e.preventDefault();
-            const id = dragId ?? e.dataTransfer.getData("text/plain");
-            const mode = intentFor(e);
+            const id = dropId(e);
             if (id && id !== s.id) {
-              if (mode === "group") {
+              if (isMergeZone(e)) {
                 const gid = onAddGroup("New group", [id, s.id]);
                 setRenaming({ id: gid, name: "New group" });
                 setGroupName("New group");
               } else {
-                move(id, s.id);
+                onPlaceShortcut(id, null, beforeIdFor(loose, s.id, sideFor(e)));
               }
             }
-            setDragId(null);
-            setOverId(null);
-            setOverMode(null);
+            clearDrag();
           }}
           className={cn(
             "group relative flex w-16 cursor-grab flex-col items-center gap-2 transition-transform duration-200 active:cursor-grabbing",
             dragId === s.id && "scale-95 opacity-50",
-            overId === s.id && dragId && dragId !== s.id && "scale-110",
-            overId === s.id &&
-              dragId &&
-              dragId !== s.id &&
-              overMode === "group" &&
-              "rounded-2xl ring-2 ring-on-media/70",
+            mergeId === s.id && dragId && "scale-110 rounded-2xl ring-2 ring-on-media/70",
           )}
         >
+          {insert?.id === s.id && dragId && (
+            <span className={cn(marker, insert.side === "before" ? "-left-3" : "-right-3")} />
+          )}
+
           <a href={s.url} draggable={false} className={circle} title={hostOf(s.url)}>
             <img
               src={faviconFor(s.url)}
@@ -311,7 +407,7 @@ export function ShortcutRow({
               className="border-border/40 bg-panel text-panel-foreground backdrop-blur-xl"
             >
               {groups.map((g) => (
-                <DropdownMenuItem key={g.id} onClick={() => onMoveShortcut(s.id, g.id)}>
+                <DropdownMenuItem key={g.id} onClick={() => onPlaceShortcut(s.id, g.id, null)}>
                   Move to “{g.name}”
                 </DropdownMenuItem>
               ))}
@@ -319,9 +415,8 @@ export function ShortcutRow({
               <DropdownMenuItem
                 onClick={() => {
                   const id = onAddGroup("New group", [s.id]);
-                  const g = { id, name: "New group" };
-                  setRenaming(g);
-                  setGroupName(g.name);
+                  setRenaming({ id, name: "New group" });
+                  setGroupName("New group");
                 }}
               >
                 New group with this site
@@ -340,7 +435,25 @@ export function ShortcutRow({
         </div>
       ))}
 
-      <div className="flex w-16 flex-col items-center gap-2">
+      <div
+        className="relative flex w-16 flex-col items-center gap-2"
+        onDragOver={(e) => {
+          if (!dragId) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          if (insert?.id !== "__end" || insert.side !== "before") {
+            setInsert({ id: "__end", side: "before" });
+          }
+        }}
+        onDragLeave={() => setInsert((v) => (v?.id === "__end" ? null : v))}
+        onDrop={(e) => {
+          e.preventDefault();
+          const id = dropId(e);
+          if (id) onPlaceShortcut(id, null, null);
+          clearDrag();
+        }}
+      >
+        {insert?.id === "__end" && dragId && <span className={cn(marker, "-left-3")} />}
         <button
           type="button"
           aria-label="Add shortcut"
@@ -349,7 +462,9 @@ export function ShortcutRow({
         >
           <Plus className="size-5" strokeWidth={1.6} />
         </button>
-        <span className="text-[0.75rem] text-on-media-muted text-shadow-media">Add</span>
+        <span className="text-[0.75rem] text-on-media-muted text-shadow-media">
+          {dragId ? "Drop here" : "Add"}
+        </span>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
