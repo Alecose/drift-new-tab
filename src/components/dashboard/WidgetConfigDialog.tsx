@@ -77,7 +77,12 @@ export function WidgetConfigDialog({
       }
       setGeoBusy(false);
     }
-    onSave(draft.id, { config, glass: draft.glass, type: draft.type });
+    onSave(draft.id, {
+      config,
+      glass: draft.glass,
+      type: draft.type,
+      theme: draft.theme ?? null,
+    });
     onClose();
   };
 
@@ -87,7 +92,7 @@ export function WidgetConfigDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
+      <DialogContent className="max-h-[85vh] overflow-y-auto border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
         <DialogHeader>
           <DialogTitle>{WIDGET_META[draft.type].label}</DialogTitle>
           <DialogDescription className="text-panel-foreground/60">

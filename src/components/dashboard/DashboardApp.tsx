@@ -204,6 +204,7 @@ export function DashboardApp() {
 
       <WidgetConfigDialog
         widget={configWidget}
+        globalTheme={theme}
         onClose={() => setConfigId(null)}
         onSave={updateWidget}
         takenKeys={widgets
