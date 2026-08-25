@@ -81,14 +81,9 @@ export function DashboardApp() {
   return (
     <main
       className={cn(
-        "relative min-h-screen w-full bg-cover bg-fixed",
+        "relative min-h-screen w-full bg-cover bg-center bg-no-repeat",
         stacked ? "overflow-x-hidden" : "overflow-hidden",
       )}
-      // eslint-disable-next-line react/jsx-props-no-multi-spaces
-      data-stacked={stacked}
-      style={{}}
-      // placeholder
-      x-unused=" bg-center bg-no-repeat"
       style={{
         backgroundImage: `url(${settings.backgroundUrl ?? rotatingBg ?? defaultBg})`,
         fontSize: `${settings.fontScale}rem`,
