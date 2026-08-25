@@ -1,21 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, ShieldAlert } from "lucide-react";
 import { checkEmbeddable } from "@/lib/market.functions";
-import { faviconFor, hostOf } from "@/lib/site-utils";
+import { faviconFor, hostOf, normalizeHttpsUrl } from "@/lib/site-utils";
 import type { Widget } from "@/lib/dashboard-types";
+
+/**
+ * Standalone "Website" widget. It renders a remote page inside a sandboxed
+ * iframe scoped to this widget only — never the Drift app itself — and falls
+ * back to a domain card when the site refuses to be framed.
+ * The iframe is sandboxed so the remote page has no access to extension APIs.
+ */
+const SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";
 
 export function EmbedWidget({ widget }: { widget: Widget }) {
   const checkFn = useServerFn(checkEmbeddable);
-  const url = widget.config.url;
+  const raw = widget.config.url ?? "";
+  const url = normalizeHttpsUrl(raw);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [force, setForce] = useState(false);
 
   const { data, isPending } = useQuery({
     queryKey: ["embeddable", url],
-    queryFn: () => checkFn({ data: { url: url! } }),
+    queryFn: () => checkFn({ data: { url } }),
     enabled: Boolean(url),
     staleTime: 30 * 60_000,
     retry: 0,
@@ -36,20 +45,23 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
 
   if (!url) {
     return (
-      <div className="flex h-full items-center justify-center px-2 text-sm text-on-media-muted text-shadow-media">
-        Paste a website URL in widget settings.
+      <div className="flex h-full items-center justify-center px-3 text-center text-sm text-on-media-muted text-shadow-media">
+        {raw
+          ? "That doesn’t look like a valid https:// website address."
+          : "Paste an https:// website URL in widget settings."}
       </div>
     );
   }
 
-  const title = widget.config.title ?? data?.title ?? hostOf(url);
+  const host = hostOf(url);
+  const title = widget.config.title ?? data?.title ?? host;
   const knownBlocked = data?.embeddable === false;
   const showFrame = force || (!knownBlocked && !(failed && !loaded));
 
   if (isPending && !force) {
     return (
       <div className="flex h-full items-center justify-center px-2 text-[0.78rem] text-on-media-muted text-shadow-media">
-        Loading {hostOf(url)}…
+        Loading {host}…
       </div>
     );
   }
@@ -64,14 +76,16 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           className="h-full w-full rounded-xl border-0 bg-background"
-          referrerPolicy="no-referrer-when-downgrade"
-          allow="clipboard-write; fullscreen"
+          sandbox={SANDBOX}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          allow="fullscreen"
         />
         <a
           href={url}
           target="_blank"
-          rel="noreferrer"
-          aria-label="Open site in a new tab"
+          rel="noreferrer noopener"
+          aria-label={`Open ${host} in a new tab`}
           className="glass-surface absolute right-2 top-2 rounded-full p-1.5 text-on-media opacity-0 transition-opacity hover:scale-110 group-hover:opacity-100"
         >
           <ExternalLink className="size-3.5" />
@@ -81,37 +95,42 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
   }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 rounded-xl px-4 text-center text-shadow-media">
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="flex flex-col items-center gap-2 transition-transform duration-300 hover:scale-[1.03]"
-      >
-        <img
-          src={faviconFor(url)}
-          alt=""
-          width={40}
-          height={40}
-          className="size-10 rounded-xl"
-          loading="lazy"
-        />
-        <div className="text-[1em] font-medium text-on-media">{title}</div>
-        <div className="flex items-center justify-center gap-1 text-[0.72rem] text-on-media-muted">
+    <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl px-4 text-center text-shadow-media">
+      <img
+        src={faviconFor(url)}
+        alt=""
+        width={40}
+        height={40}
+        className="size-10 rounded-xl"
+        loading="lazy"
+      />
+      <div className="text-[1em] font-medium text-on-media">{title}</div>
+      <div className="text-[0.72rem] text-on-media-muted">{host}</div>
+      <div className="flex items-center justify-center gap-1 text-[0.7rem] text-on-media-muted">
+        <ShieldAlert className="size-3 shrink-0" />
+        This site blocks embedding (CSP / X-Frame-Options)
+      </div>
+      <div className="mt-1 flex items-center gap-2">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="glass-surface flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] text-on-media transition-transform hover:scale-105"
+        >
           <ExternalLink className="size-3" />
-          This site blocks embedding — opens in a new tab
-        </div>
-      </a>
-      <button
-        type="button"
-        onClick={() => {
-          setForce(true);
-          setFailed(false);
-        }}
-        className="glass-surface rounded-full px-3 py-1 text-[0.7rem] text-on-media transition-transform hover:scale-105"
-      >
-        Try embedding anyway
-      </button>
+          Open Website
+        </a>
+        <button
+          type="button"
+          onClick={() => {
+            setForce(true);
+            setFailed(false);
+          }}
+          className="rounded-full px-2 py-1 text-[0.68rem] text-on-media-muted underline-offset-2 transition-colors hover:text-on-media hover:underline"
+        >
+          Try anyway
+        </button>
+      </div>
     </div>
   );
 }
