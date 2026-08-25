@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import { normalizeUrl } from "@/lib/site-utils";
+import { TickerSearch } from "@/components/dashboard/TickerSearch";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,10 @@ interface Props {
   widget: Widget | null;
   onClose: () => void;
   onSave: (id: string, patch: Partial<Widget>) => void;
+  /** keys of tickers already on the board, e.g. `stock:AAPL` */
+  takenKeys?: string[];
 }
+
 
 export function WidgetConfigDialog({ widget, onClose, onSave }: Props) {
   const [draft, setDraft] = useState<Widget | null>(widget);
