@@ -58,6 +58,8 @@ export interface DashboardSettings {
 }
 
 export interface DashboardState {
+  /** persisted format version; see STATE_VERSION */
+  version?: number;
   settings: DashboardSettings;
   shortcuts: Shortcut[];
   groups: ShortcutGroup[];
@@ -77,7 +79,11 @@ export const WIDGET_META: Record<
   notes: { label: "Notes", description: "A quick scratchpad", w: 280, h: 190 },
 };
 
-export const uid = () => Math.random().toString(36).slice(2, 10);
+export const uid = () => {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 export const defaultState = (): DashboardState => ({
   settings: {
@@ -147,3 +153,5 @@ export const defaultState = (): DashboardState => ({
 });
 
 export const STORAGE_KEY = "aurora-dashboard-v1";
+/** Bumped when the persisted shape changes; see migrateState in use-dashboard. */
+export const STATE_VERSION = 2;

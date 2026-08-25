@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readRaw, writeRaw } from "./storage";
 import {
   STORAGE_KEY,
+  STATE_VERSION,
   defaultState,
   uid,
   WIDGET_META,
@@ -11,41 +13,87 @@ import {
   type WidgetType,
 } from "./dashboard-types";
 
-function load(): DashboardState {
-  if (typeof window === "undefined") return defaultState();
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw) as Partial<DashboardState>;
-    const base = defaultState();
-    return {
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
-      shortcuts: parsed.shortcuts ?? base.shortcuts,
-      groups: parsed.groups ?? base.groups,
-      widgets: parsed.widgets ?? base.widgets,
-    };
-  } catch {
-    return defaultState();
-  }
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+/** Normalizes any previously persisted shape into the current one. */
+function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
+  const base = defaultState();
+  if (!parsed || typeof parsed !== "object") return base;
+
+  const seen = new Set<string>();
+  const widgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).map((w) => {
+    // v1 data could carry duplicate/absent ids, which made two Notes widgets
+    // share (and overwrite) the same text.
+    const id = typeof w.id === "string" && w.id && !seen.has(w.id) ? w.id : uid();
+    seen.add(id);
+    return { ...w, id, config: { ...(w.config ?? {}) } };
+  });
+
+  return {
+    version: STATE_VERSION,
+    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
+    groups: Array.isArray(parsed.groups) ? parsed.groups : base.groups,
+    widgets,
+  };
 }
 
 export function useDashboard() {
   const [state, setState] = useState<DashboardState>(() => defaultState());
   const [hydrated, setHydrated] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setState(load());
-    setHydrated(true);
+    let alive = true;
+    (async () => {
+      let next = defaultState();
+      try {
+        const raw = await readRaw(STORAGE_KEY);
+        if (raw) next = migrateState(JSON.parse(raw) as Partial<DashboardState>);
+      } catch {
+        /* corrupt payload: fall back to defaults, never throw */
+      }
+      if (!alive) return;
+      setState(next);
+      setHydrated(true);
+    })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
+  // Debounced persistence: typing in Notes stays smooth, and every keystroke
+  // still lands in storage ~400ms later.
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* storage full or unavailable */
-    }
+    setSaveStatus("saving");
+    const payload = JSON.stringify({ ...state, version: STATE_VERSION });
+    const t = setTimeout(() => {
+      void (async () => {
+        const ok = await writeRaw(STORAGE_KEY, payload);
+        setSaveStatus(ok ? "saved" : "error");
+        if (savedTimer.current) clearTimeout(savedTimer.current);
+        if (ok) savedTimer.current = setTimeout(() => setSaveStatus("idle"), 1400);
+      })();
+    }, 400);
+    return () => clearTimeout(t);
   }, [state, hydrated]);
+
+  // Last-chance flush so text typed right before closing the tab is kept.
+  useEffect(() => {
+    if (!hydrated) return;
+    const flush = () => {
+      void writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION }));
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+    };
+  }, [state, hydrated]);
+
 
   const updateSettings = useCallback((patch: Partial<DashboardSettings>) => {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
@@ -146,13 +194,7 @@ export function useDashboard() {
     try {
       const parsed = JSON.parse(raw) as Partial<DashboardState>;
       if (!parsed || typeof parsed !== "object") return false;
-      const base = defaultState();
-      setState({
-        settings: { ...base.settings, ...(parsed.settings ?? {}) },
-        shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
-        groups: Array.isArray(parsed.groups) ? parsed.groups : [],
-        widgets: Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets,
-      });
+      setState(migrateState(parsed));
       return true;
     } catch {
       return false;
@@ -162,8 +204,10 @@ export function useDashboard() {
   return {
     state,
     hydrated,
+    saveStatus,
     exportState,
     importState,
+
     updateSettings,
     addWidget,
     updateWidget,
