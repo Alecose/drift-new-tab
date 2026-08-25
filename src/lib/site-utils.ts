@@ -21,3 +21,22 @@ export function labelFor(url: string): string {
   const core = host.split(".")[0] ?? host;
   return core.charAt(0).toUpperCase() + core.slice(1);
 }
+
+/** Force an https:// URL. Returns "" when the input can't be a valid https website URL. */
+export function normalizeHttpsUrl(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    parsed.protocol = "https:";
+    if (!parsed.hostname.includes(".") || /\s/.test(parsed.hostname)) return "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
+export function isValidHttpsUrl(input: string): boolean {
+  return normalizeHttpsUrl(input) !== "";
+}
