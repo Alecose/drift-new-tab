@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readRaw, removeRaw, writeRaw } from "./storage";
+import { encodeConfig } from "./config-transfer";
 import { MIN_H, MIN_W, nextZ } from "./layout-utils";
 import { sanitizeOverride, sanitizeTheme } from "./theme";
 import {
@@ -246,25 +247,21 @@ export function useDashboard() {
     setState(defaultState());
   }, []);
 
-  const exportState = useCallback(() => JSON.stringify(state, null, 2), [state]);
+  /** One compressed, copyable DRIFT1 line with no secrets in it. */
+  const exportCode = useCallback(() => encodeConfig(state), [state]);
 
-  const importState = useCallback((raw: string) => {
-    try {
-      const parsed = JSON.parse(raw) as Partial<DashboardState>;
-      if (!parsed || typeof parsed !== "object") return false;
-      setState(migrateState(parsed));
-      return true;
-    } catch {
-      return false;
-    }
+  /** Applies an already-validated transfer payload through the migrator. */
+  const applyImport = useCallback((payload: Partial<DashboardState>) => {
+    setState(migrateState(payload));
   }, []);
 
   return {
     state,
     hydrated,
     saveStatus,
-    exportState,
-    importState,
+    exportCode,
+    applyImport,
+
 
     updateSettings,
     addWidget,

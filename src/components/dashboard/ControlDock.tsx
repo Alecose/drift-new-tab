@@ -13,7 +13,7 @@ import {
   Brush,
   Wand2,
 } from "lucide-react";
-import type { DashboardSettings, WidgetType } from "@/lib/dashboard-types";
+import type { DashboardSettings, DashboardState, WidgetType } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import {
   AlertDialog,
@@ -40,11 +40,11 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BACKGROUNDS, randomBackground, thumb } from "@/lib/backgrounds";
 import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
+import { TransferPanel } from "@/components/dashboard/TransferPanel";
 import { sanitizeTheme } from "@/lib/theme";
 
 const ICONS: Record<WidgetType, typeof Clock> = {
@@ -66,8 +66,8 @@ interface Props {
   onAddWidget: (type: WidgetType) => void;
   onUpdateSettings: (patch: Partial<DashboardSettings>) => void;
   onReset: () => void;
-  onExport: () => string;
-  onImport: (raw: string) => boolean;
+  onExport: () => Promise<string>;
+  onImport: (payload: Partial<DashboardState>) => void;
 }
 
 export function ControlDock({
@@ -81,8 +81,6 @@ export function ControlDock({
   onImport,
 }: Props) {
   const [bgInput, setBgInput] = useState(settings.backgroundUrl ?? "");
-  const [dataText, setDataText] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
 
   return (
     <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2">
@@ -321,61 +319,8 @@ export function ControlDock({
               </div>
             </section>
 
-            <section className="space-y-3">
-              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
-                Transfer setup
-              </Label>
-              <p className="text-[0.75rem] leading-relaxed text-panel-foreground/60">
-                Copy this code to move your shortcuts, widgets and look to another browser or person —
-                or paste theirs in and apply.
-              </p>
-              <Textarea
-                value={dataText}
-                onChange={(e) => {
-                  setDataText(e.target.value);
-                  setStatus(null);
-                }}
-                spellCheck={false}
-                className="h-32 resize-none font-mono text-[0.68rem]"
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    const text = onExport();
-                    setDataText(text);
-                    void navigator.clipboard?.writeText(text).then(
-                      () => setStatus("Copied to clipboard"),
-                      () => setStatus("Select the text above to copy"),
-                    );
-                  }}
-                >
-                  Copy
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={async () => {
-                    try {
-                      const text = await navigator.clipboard.readText();
-                      setDataText(text);
-                      setStatus("Pasted — press Apply");
-                    } catch {
-                      setStatus("Paste manually into the box");
-                    }
-                  }}
-                >
-                  Paste
-                </Button>
-                <Button
-                  onClick={() => {
-                    setStatus(onImport(dataText) ? "Setup applied" : "That code isn’t valid");
-                  }}
-                >
-                  Apply
-                </Button>
-              </div>
-              {status && <p className="text-[0.72rem] text-panel-foreground/60">{status}</p>}
-            </section>
+            <TransferPanel onExportCode={onExport} onApplyImport={onImport} />
+
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -410,7 +355,6 @@ export function ControlDock({
                     onClick={() => {
                       onReset();
                       setBgInput("");
-                      setStatus("Everything was reset");
                     }}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
