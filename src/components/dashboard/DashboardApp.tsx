@@ -32,8 +32,8 @@ export function DashboardApp() {
     removeGroup,
     placeShortcut,
     reset,
-    exportState,
-    importState,
+    exportCode,
+    applyImport,
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
@@ -231,8 +231,8 @@ export function DashboardApp() {
         }}
         onUpdateSettings={updateSettings}
         onReset={reset}
-        onExport={exportState}
-        onImport={importState}
+        onExport={exportCode}
+        onImport={applyImport}
       />
 
       <WidgetConfigDialog

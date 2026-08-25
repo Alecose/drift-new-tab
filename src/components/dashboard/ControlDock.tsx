@@ -13,7 +13,7 @@ import {
   Brush,
   Wand2,
 } from "lucide-react";
-import type { DashboardSettings, WidgetType } from "@/lib/dashboard-types";
+import type { DashboardSettings, DashboardState, WidgetType } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import {
   AlertDialog,
@@ -45,6 +45,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BACKGROUNDS, randomBackground, thumb } from "@/lib/backgrounds";
 import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
+import { TransferPanel } from "@/components/dashboard/TransferPanel";
 import { sanitizeTheme } from "@/lib/theme";
 
 const ICONS: Record<WidgetType, typeof Clock> = {
@@ -66,8 +67,8 @@ interface Props {
   onAddWidget: (type: WidgetType) => void;
   onUpdateSettings: (patch: Partial<DashboardSettings>) => void;
   onReset: () => void;
-  onExport: () => string;
-  onImport: (raw: string) => boolean;
+  onExport: () => Promise<string>;
+  onImport: (payload: Partial<DashboardState>) => void;
 }
 
 export function ControlDock({
@@ -81,7 +82,6 @@ export function ControlDock({
   onImport,
 }: Props) {
   const [bgInput, setBgInput] = useState(settings.backgroundUrl ?? "");
-  const [dataText, setDataText] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
   return (
