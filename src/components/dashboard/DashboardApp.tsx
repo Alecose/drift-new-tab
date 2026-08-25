@@ -11,6 +11,7 @@ import { WidgetRenderer } from "@/components/dashboard/WidgetRenderer";
 import { AlignmentGuides } from "@/components/dashboard/AlignmentGuides";
 import { nextZ, toRect } from "@/lib/layout-utils";
 import { useDashboard } from "@/lib/use-dashboard";
+import { mergeTheme, rgba, sanitizeTheme, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export function DashboardApp() {
@@ -76,6 +77,7 @@ export function DashboardApp() {
   }, [hydrated, settings.rotateBackground, settings.backgroundUrl]);
 
   const configWidget = widgets.find((w) => w.id === configId) ?? null;
+  const theme = useMemo(() => sanitizeTheme(settings.theme), [settings.theme]);
 
   return (
     <main
@@ -86,11 +88,12 @@ export function DashboardApp() {
       style={{
         backgroundImage: `url(${settings.backgroundUrl ?? rotatingBg ?? defaultBg})`,
         fontSize: `${settings.fontScale}rem`,
+        ...themeVars(theme),
       }}
     >
       <div
         className="pointer-events-none absolute inset-0"
-        style={{ backgroundColor: `oklch(0.16 0.02 260 / ${settings.overlay})` }}
+        style={{ backgroundColor: rgba(theme.tint, settings.overlay) }}
       />
 
       {settings.showClock && (
@@ -131,7 +134,11 @@ export function DashboardApp() {
           {orderedWidgets.map((w) => (
             <div
               key={w.id}
-              style={{ opacity: settings.widgetOpacity, height: Math.min(w.h, 320) }}
+              style={{
+                opacity: settings.widgetOpacity,
+                height: Math.min(w.h, 320),
+                ...(w.theme ? themeVars(mergeTheme(theme, w.theme)) : {}),
+              }}
               className={cn(
                 "relative w-full overflow-hidden rounded-2xl text-on-media",
                 w.glass ? "glass-surface p-3" : "p-1",
@@ -161,7 +168,8 @@ export function DashboardApp() {
             onChange={(patch) => updateWidget(w.id, patch)}
             onRemove={() => removeWidget(w.id)}
             onBringToFront={() => bringToFront(w.id)}
-            onConfigure={w.type === "notes" ? undefined : () => setConfigId(w.id)}
+            themeStyle={w.theme ? themeVars(mergeTheme(theme, w.theme)) : undefined}
+            onConfigure={() => setConfigId(w.id)}
           >
             <WidgetRenderer
               widget={w}
@@ -196,6 +204,7 @@ export function DashboardApp() {
 
       <WidgetConfigDialog
         widget={configWidget}
+        globalTheme={theme}
         onClose={() => setConfigId(null)}
         onSave={updateWidget}
         takenKeys={widgets

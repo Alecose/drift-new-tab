@@ -26,6 +26,8 @@ interface Props {
   onRemove: () => void;
   onBringToFront: () => void;
   onConfigure?: (() => void) | undefined;
+  /** CSS variables for a widget that overrides the global colour theme */
+  themeStyle?: React.CSSProperties | undefined;
   children: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function WidgetFrame({
   onRemove,
   onBringToFront,
   onConfigure,
+  themeStyle,
   children,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -173,12 +176,13 @@ export function WidgetFrame({
         opacity,
         zIndex: 20 + (widget.z ?? 0),
         touchAction: editing ? "none" : undefined,
+        ...(themeStyle ?? {}),
       }}
       className={cn(
         "group absolute select-none rounded-2xl",
         active ? "" : "transition-[box-shadow,background-color] duration-300",
         widget.glass ? "glass-surface shadow-[0_18px_50px_-24px_oklch(0.15_0.02_260/60%)]" : "",
-        editing && "ring-1 ring-on-media-subtle/40",
+        editing && "ring-1 ring-accent-media/40",
         active === "drag" && "cursor-grabbing shadow-[0_24px_60px_-28px_oklch(0.15_0.02_260/70%)]",
         editing && active !== "drag" && "cursor-grab hover:ring-on-media/60",
       )}

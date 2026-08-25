@@ -1,3 +1,5 @@
+import { DEFAULT_THEME, type ThemeOverride, type ThemeTokens } from "./theme";
+
 export type WidgetType =
   | "stock"
   | "crypto"
@@ -30,6 +32,8 @@ export interface Widget {
   /** stacking order; higher renders above */
   z?: number;
   glass: boolean;
+  /** per-widget colour overrides; null/absent means "follow the global theme" */
+  theme?: ThemeOverride | null;
   config: WidgetConfig;
 }
 
@@ -59,6 +63,8 @@ export interface DashboardSettings {
   align: "top" | "center";
   snapToGrid: boolean;
   gridSize: number; // px
+  /** global colour theme; widgets may override individual tokens */
+  theme: ThemeTokens;
 }
 
 export interface DashboardState {
@@ -104,6 +110,7 @@ export const defaultState = (): DashboardState => ({
     align: "top",
     snapToGrid: true,
     gridSize: 16,
+    theme: { ...DEFAULT_THEME },
   },
   shortcuts: [
     { id: uid(), label: "YouTube", url: "https://youtube.com" },
@@ -164,4 +171,4 @@ export const defaultState = (): DashboardState => ({
 
 export const STORAGE_KEY = "aurora-dashboard-v1";
 /** Bumped when the persisted shape changes; see migrateState in use-dashboard. */
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;

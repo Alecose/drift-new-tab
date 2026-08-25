@@ -43,6 +43,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BACKGROUNDS, randomBackground, thumb } from "@/lib/backgrounds";
+import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
+import { sanitizeTheme } from "@/lib/theme";
 
 const ICONS: Record<WidgetType, typeof Clock> = {
   stock: BarChart3,
@@ -208,6 +210,22 @@ export function ControlDock({
                   Set
                 </Button>
               </div>
+            </section>
+
+            <section className="space-y-4">
+              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
+                Colours
+              </Label>
+              <p className="text-[0.72rem] leading-relaxed text-panel-foreground/55">
+                These colours apply everywhere. Any widget can override them from its own settings.
+              </p>
+              <ThemeEditor
+                scope="global"
+                tokens={sanitizeTheme(settings.theme)}
+                onChange={(patch) =>
+                  onUpdateSettings({ theme: sanitizeTheme({ ...settings.theme, ...patch }) })
+                }
+              />
             </section>
 
             <SliderRow

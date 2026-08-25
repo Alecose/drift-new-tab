@@ -15,14 +15,14 @@ export function AlignmentGuides() {
       {guides.vertical.map((x, i) => (
         <div
           key={`v${i}-${x}`}
-          className="absolute top-0 h-full w-px bg-on-media/70"
+          className="absolute top-0 h-full w-px bg-accent-media/70"
           style={{ left: x }}
         />
       ))}
       {guides.horizontal.map((y, i) => (
         <div
           key={`h${i}-${y}`}
-          className="absolute left-0 w-full border-t border-on-media/70"
+          className="absolute left-0 w-full border-t border-accent-media/70"
           style={{ top: y }}
         />
       ))}

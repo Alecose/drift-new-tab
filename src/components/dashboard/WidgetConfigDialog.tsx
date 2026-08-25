@@ -3,6 +3,8 @@ import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import { isValidHttpsUrl, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
 import { TickerSearch } from "@/components/dashboard/TickerSearch";
+import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
+import { mergeTheme, sanitizeOverride, type ThemeTokens } from "@/lib/theme";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +20,8 @@ import { Switch } from "@/components/ui/switch";
 
 interface Props {
   widget: Widget | null;
+  /** resolved global theme, used as the base for per-widget overrides */
+  globalTheme: ThemeTokens;
   onClose: () => void;
   onSave: (id: string, patch: Partial<Widget>) => void;
   /** keys of tickers already on the board, e.g. `stock:AAPL` */
@@ -25,7 +29,13 @@ interface Props {
 }
 
 
-export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: Props) {
+export function WidgetConfigDialog({
+  widget,
+  globalTheme,
+  onClose,
+  onSave,
+  takenKeys = [],
+}: Props) {
   const [draft, setDraft] = useState<Widget | null>(widget);
   const [geoBusy, setGeoBusy] = useState(false);
 
@@ -67,7 +77,12 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
       }
       setGeoBusy(false);
     }
-    onSave(draft.id, { config, glass: draft.glass, type: draft.type });
+    onSave(draft.id, {
+      config,
+      glass: draft.glass,
+      type: draft.type,
+      theme: draft.theme ?? null,
+    });
     onClose();
   };
 
@@ -77,7 +92,7 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
+      <DialogContent className="max-h-[85vh] overflow-y-auto border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
         <DialogHeader>
           <DialogTitle>{WIDGET_META[draft.type].label}</DialogTitle>
           <DialogDescription className="text-panel-foreground/60">
@@ -169,6 +184,44 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
               onCheckedChange={(v) => setDraft({ ...draft, glass: v })}
             />
           </Row>
+
+          <div className="space-y-3 rounded-lg border border-panel-foreground/12 p-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
+                Colours
+              </Label>
+              <Switch
+                aria-label="Override global colours"
+                checked={Boolean(draft.theme)}
+                onCheckedChange={(v) =>
+                  setDraft({ ...draft, theme: v ? { ...globalTheme } : null })
+                }
+              />
+            </div>
+            {draft.theme ? (
+              <ThemeEditor
+                scope="widget"
+                tokens={mergeTheme(globalTheme, draft.theme)}
+                overridden={Object.keys(draft.theme) as Array<keyof typeof globalTheme>}
+                onChange={(patch) =>
+                  setDraft({
+                    ...draft,
+                    theme: sanitizeOverride({ ...(draft.theme ?? {}), ...patch }),
+                  })
+                }
+                onResetToken={(key) => {
+                  const next = { ...(draft.theme ?? {}) };
+                  delete next[key];
+                  setDraft({ ...draft, theme: sanitizeOverride(next) });
+                }}
+                onResetAll={() => setDraft({ ...draft, theme: null })}
+              />
+            ) : (
+              <p className="text-[0.72rem] text-panel-foreground/50">
+                Following the global theme. Turn this on to give only this widget its own colours.
+              </p>
+            )}
+          </div>
         </div>
 
         <DialogFooter>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readRaw, removeRaw, writeRaw } from "./storage";
 import { MIN_H, MIN_W, nextZ } from "./layout-utils";
+import { sanitizeOverride, sanitizeTheme } from "./theme";
 import {
   STORAGE_KEY,
   STATE_VERSION,
@@ -33,12 +34,19 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     const y = Number.isFinite(w.y) ? Math.min(Math.max(w.y, 0), 0.98) : 0.2;
     const width = Number.isFinite(w.w) ? Math.max(w.w, MIN_W) : 200;
     const height = Number.isFinite(w.h) ? Math.max(w.h, MIN_H) : 120;
-    return { ...w, id, z, x, y, w: width, h: height, config: { ...(w.config ?? {}) } };
+    // v3 data had no per-widget colour override.
+    const theme = sanitizeOverride(w.theme ?? null);
+    return { ...w, id, z, x, y, w: width, h: height, theme, config: { ...(w.config ?? {}) } };
   });
 
   return {
     version: STATE_VERSION,
-    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    settings: {
+      ...base.settings,
+      ...(parsed.settings ?? {}),
+      // v3 and earlier had no colour theme; unknown/invalid values fall back.
+      theme: sanitizeTheme(parsed.settings?.theme ?? base.settings.theme),
+    },
     shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
     groups: Array.isArray(parsed.groups) ? parsed.groups : base.groups,
     widgets,
