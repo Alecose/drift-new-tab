@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, RefreshCw } from "lucide-react";
 import { getCryptoQuote, getStockQuote } from "@/lib/market.functions";
 import type { Widget } from "@/lib/dashboard-types";
 import { cn } from "@/lib/utils";
