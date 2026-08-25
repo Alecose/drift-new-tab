@@ -24,11 +24,10 @@ export function DashboardApp() {
     removeWidget,
     addShortcut,
     removeShortcut,
-    setShortcuts,
     addGroup,
     renameGroup,
     removeGroup,
-    moveShortcut,
+    placeShortcut,
     reset,
     exportState,
     importState,
@@ -113,11 +112,10 @@ export function DashboardApp() {
             groups={groups}
             onAdd={addShortcut}
             onRemove={removeShortcut}
-            onReorder={setShortcuts}
             onAddGroup={addGroup}
             onRenameGroup={renameGroup}
             onRemoveGroup={removeGroup}
-            onMoveShortcut={moveShortcut}
+            onPlaceShortcut={placeShortcut}
           />
         )}
 
