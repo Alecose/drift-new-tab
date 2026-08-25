@@ -103,3 +103,46 @@ export async function removeRaw(key: string): Promise<void> {
     /* ignore */
   }
 }
+
+/**
+ * Watch a Drift key for writes made by *other* pages (another new tab, another
+ * window). Returns an unsubscribe function.
+ *
+ * - Extension: chrome.storage.onChanged fires in every new-tab page.
+ * - Website: the `storage` event fires in every other tab of the same origin.
+ */
+export function subscribeRaw(key: string, onChange: (value: string | null) => void): () => void {
+  const cleanups: Array<() => void> = [];
+
+  const g = globalThis as unknown as {
+    chrome?: {
+      storage?: {
+        onChanged?: {
+          addListener: (fn: (changes: Record<string, unknown>, area: string) => void) => void;
+          removeListener: (fn: (changes: Record<string, unknown>, area: string) => void) => void;
+        };
+      };
+    };
+  };
+  const onChanged = g.chrome?.storage?.onChanged;
+  if (onChanged && typeof onChanged.addListener === "function") {
+    const listener = (changes: Record<string, unknown>, area: string) => {
+      if (area !== "local" || !(key in changes)) return;
+      const next = (changes[key] as { newValue?: unknown } | undefined)?.newValue;
+      onChange(typeof next === "string" ? next : null);
+    };
+    onChanged.addListener(listener);
+    cleanups.push(() => onChanged.removeListener(listener));
+  }
+
+  if (typeof window !== "undefined") {
+    const listener = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== key) return;
+      onChange(e.newValue);
+    };
+    window.addEventListener("storage", listener);
+    cleanups.push(() => window.removeEventListener("storage", listener));
+  }
+
+  return () => cleanups.forEach((fn) => fn());
+}
