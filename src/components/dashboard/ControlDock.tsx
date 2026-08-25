@@ -40,7 +40,6 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BACKGROUNDS, randomBackground, thumb } from "@/lib/backgrounds";
@@ -82,7 +81,6 @@ export function ControlDock({
   onImport,
 }: Props) {
   const [bgInput, setBgInput] = useState(settings.backgroundUrl ?? "");
-  const [status, setStatus] = useState<string | null>(null);
 
   return (
     <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2">
@@ -357,7 +355,6 @@ export function ControlDock({
                     onClick={() => {
                       onReset();
                       setBgInput("");
-                      setStatus("Everything was reset");
                     }}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
