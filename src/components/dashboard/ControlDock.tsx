@@ -321,23 +321,6 @@ export function ControlDock({
 
             <section className="space-y-3">
               <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
-                Temperature
-              </Label>
-              <div className="grid grid-cols-2 gap-2">
-                {(["celsius", "fahrenheit"] as const).map((u) => (
-                  <Button
-                    key={u}
-                    variant={settings.tempUnit === u ? "default" : "secondary"}
-                    onClick={() => onUpdateSettings({ tempUnit: u })}
-                  >
-                    {u === "celsius" ? "°C" : "°F"}
-                  </Button>
-                ))}
-              </div>
-            </section>
-
-            <section className="space-y-3">
-              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
                 Transfer setup
               </Label>
               <p className="text-[0.75rem] leading-relaxed text-panel-foreground/60">

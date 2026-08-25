@@ -22,6 +22,8 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
   const base = defaultState();
   if (!parsed || typeof parsed !== "object") return base;
 
+  const legacyUnit =
+    parsed.settings?.tempUnit === "fahrenheit" ? "fahrenheit" : "celsius";
   const seen = new Set<string>();
   const widgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).map((w, i) => {
     // v1 data could carry duplicate/absent ids, which made two Notes widgets
@@ -36,7 +38,13 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     const height = Number.isFinite(w.h) ? Math.max(w.h, MIN_H) : 120;
     // v3 data had no per-widget colour override.
     const theme = sanitizeOverride(w.theme ?? null);
-    return { ...w, id, z, x, y, w: width, h: height, theme, config: { ...(w.config ?? {}) } };
+    const config = { ...(w.config ?? {}) };
+    // v4 and earlier stored one global temperature unit; each Weather widget now
+    // owns its unit, seeded from whatever the user had selected globally.
+    if (w.type === "weather" && config.unit !== "celsius" && config.unit !== "fahrenheit") {
+      config.unit = legacyUnit;
+    }
+    return { ...w, id, z, x, y, w: width, h: height, theme, config };
   });
 
   return {
