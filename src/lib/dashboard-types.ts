@@ -30,6 +30,8 @@ export interface Widget {
   /** stacking order; higher renders above */
   z?: number;
   glass: boolean;
+  /** per-widget colour overrides; null/absent means "follow the global theme" */
+  theme?: ThemeOverride | null;
   config: WidgetConfig;
 }
 
