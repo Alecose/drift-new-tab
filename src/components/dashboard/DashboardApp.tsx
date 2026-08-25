@@ -204,6 +204,7 @@ export function DashboardApp() {
           >
             <WidgetRenderer
               widget={w}
+              editing={editing}
               tempUnit={settings.tempUnit}
               saveStatus={saveStatus}
               onWeatherReading={onWeatherReading}
