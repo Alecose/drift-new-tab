@@ -12,7 +12,7 @@ import {
 } from "@/lib/layout-utils";
 import { cn } from "@/lib/utils";
 
-type Handle = "se" | "sw" | "ne" | "nw" | "e" | "s" | "w" | "n";
+type HandleDir = "se" | "sw" | "ne" | "nw" | "e" | "s" | "w" | "n";
 
 interface Props {
   widget: Widget;
@@ -138,7 +138,7 @@ export function WidgetFrame({
   );
 
   const startResize = useCallback(
-    (e: React.PointerEvent, handle: Handle) =>
+    (e: React.PointerEvent, handle: HandleDir) =>
       runGesture(
         e,
         (dx, dy, start) => {
@@ -255,8 +255,8 @@ function Handle({
   onStart,
 }: {
   cls: string;
-  dir: Handle;
-  onStart: (e: React.PointerEvent, dir: Handle) => void;
+  dir: HandleDir;
+  onStart: (e: React.PointerEvent, dir: HandleDir) => void;
 }) {
   return (
     <div
@@ -273,8 +273,8 @@ function Corner({
   onStart,
 }: {
   cls: string;
-  dir: Handle;
-  onStart: (e: React.PointerEvent, dir: Handle) => void;
+  dir: HandleDir;
+  onStart: (e: React.PointerEvent, dir: HandleDir) => void;
 }) {
   return (
     <div
