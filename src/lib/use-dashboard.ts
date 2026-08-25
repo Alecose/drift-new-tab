@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readRaw, removeRaw, writeRaw } from "./storage";
+import { encodeConfig } from "./config-transfer";
 import { MIN_H, MIN_W, nextZ } from "./layout-utils";
 import { sanitizeOverride, sanitizeTheme } from "./theme";
 import {
