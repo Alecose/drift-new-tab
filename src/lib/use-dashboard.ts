@@ -194,13 +194,7 @@ export function useDashboard() {
     try {
       const parsed = JSON.parse(raw) as Partial<DashboardState>;
       if (!parsed || typeof parsed !== "object") return false;
-      const base = defaultState();
-      setState({
-        settings: { ...base.settings, ...(parsed.settings ?? {}) },
-        shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
-        groups: Array.isArray(parsed.groups) ? parsed.groups : [],
-        widgets: Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets,
-      });
+      setState(migrateState(parsed));
       return true;
     } catch {
       return false;
@@ -210,8 +204,10 @@ export function useDashboard() {
   return {
     state,
     hydrated,
+    saveStatus,
     exportState,
     importState,
+
     updateSettings,
     addWidget,
     updateWidget,
