@@ -261,6 +261,7 @@ export function useDashboard() {
     renameGroup,
     removeGroup,
     moveShortcut,
+    placeShortcut,
     reset,
   };
 }
