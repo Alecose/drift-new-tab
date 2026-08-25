@@ -1,4 +1,5 @@
 import type { Widget } from "@/lib/dashboard-types";
+import type { SaveStatus } from "@/lib/use-dashboard";
 import { TickerWidget } from "./widgets/TickerWidget";
 import { ClockWidget } from "./widgets/ClockWidget";
 import { WeatherWidget } from "./widgets/WeatherWidget";
@@ -10,9 +11,10 @@ interface Props {
   widget: Widget;
   onChange: (patch: Partial<Widget>) => void;
   tempUnit?: "celsius" | "fahrenheit";
+  saveStatus?: SaveStatus;
 }
 
-export function WidgetRenderer({ widget, onChange, tempUnit }: Props) {
+export function WidgetRenderer({ widget, onChange, tempUnit, saveStatus }: Props) {
   switch (widget.type) {
     case "stock":
     case "crypto":
@@ -22,7 +24,7 @@ export function WidgetRenderer({ widget, onChange, tempUnit }: Props) {
     case "weather":
       return <WeatherWidget widget={widget} unit={tempUnit ?? "celsius"} />;
     case "notes":
-      return <NotesWidget widget={widget} onChange={onChange} />;
+      return <NotesWidget widget={widget} onChange={onChange} saveStatus={saveStatus ?? "idle"} />;
     case "rss":
       return <FeedWidget widget={widget} />;
     case "embed":

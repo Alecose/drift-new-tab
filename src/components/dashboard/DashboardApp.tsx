@@ -15,6 +15,7 @@ export function DashboardApp() {
   const {
     state,
     hydrated,
+    saveStatus,
     updateSettings,
     addWidget,
     updateWidget,
@@ -105,6 +106,7 @@ export function DashboardApp() {
             <WidgetRenderer
               widget={w}
               tempUnit={settings.tempUnit}
+              saveStatus={saveStatus}
               onChange={(patch) => updateWidget(w.id, patch)}
             />
           </WidgetFrame>
