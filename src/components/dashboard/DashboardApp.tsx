@@ -8,6 +8,8 @@ import { ShortcutRow } from "@/components/dashboard/ShortcutRow";
 import { WidgetConfigDialog } from "@/components/dashboard/WidgetConfigDialog";
 import { WidgetFrame } from "@/components/dashboard/WidgetFrame";
 import { WidgetRenderer } from "@/components/dashboard/WidgetRenderer";
+import type { WeatherReading } from "@/components/dashboard/widgets/WeatherWidget";
+import { moodBackground, weatherMood } from "@/lib/weather-backgrounds";
 import { AlignmentGuides } from "@/components/dashboard/AlignmentGuides";
 import { nextZ, toRect } from "@/lib/layout-utils";
 import { useDashboard } from "@/lib/use-dashboard";
@@ -38,6 +40,26 @@ export function DashboardApp() {
   const { settings, shortcuts, groups, widgets } = state;
 
   const [rotatingBg, setRotatingBg] = useState<string | null>(null);
+  /**
+   * Live weather readings from widgets with "Weather-reactive background" on.
+   * Kept in memory only — the user's saved background is never overwritten, so
+   * switching the toggle off restores it immediately.
+   */
+  const [weatherReadings, setWeatherReadings] = useState<Record<string, WeatherReading>>({});
+
+  const onWeatherReading = useCallback((id: string, reading: WeatherReading | null) => {
+    setWeatherReadings((prev) => {
+      if (!reading) {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      const cur = prev[id];
+      if (cur && cur.code === reading.code && cur.isDay === reading.isDay) return prev;
+      return { ...prev, [id]: reading };
+    });
+  }, []);
   const [viewport, setViewport] = useState({ vw: 1280, vh: 800 });
 
   useEffect(() => {
@@ -79,6 +101,14 @@ export function DashboardApp() {
   const configWidget = widgets.find((w) => w.id === configId) ?? null;
   const theme = useMemo(() => sanitizeTheme(settings.theme), [settings.theme]);
 
+  /** The user's own background choice; always the value we fall back to. */
+  const userBackground = settings.backgroundUrl ?? rotatingBg ?? defaultBg;
+  const liveReading = Object.values(weatherReadings)[0];
+  const reactiveBackground = liveReading
+    ? moodBackground(weatherMood(liveReading.code, liveReading.isDay))
+    : null;
+  const background = reactiveBackground ?? userBackground;
+
   return (
     <main
       className={cn(
@@ -86,7 +116,7 @@ export function DashboardApp() {
         stacked ? "overflow-x-hidden" : "overflow-hidden",
       )}
       style={{
-        backgroundImage: `url(${settings.backgroundUrl ?? rotatingBg ?? defaultBg})`,
+        backgroundImage: `url(${background})`,
         fontSize: `${settings.fontScale}rem`,
         ...themeVars(theme),
       }}
@@ -148,6 +178,7 @@ export function DashboardApp() {
                 widget={w}
                 tempUnit={settings.tempUnit}
                 saveStatus={saveStatus}
+                onWeatherReading={onWeatherReading}
                 onChange={(patch) => updateWidget(w.id, patch)}
               />
             </div>
@@ -175,6 +206,7 @@ export function DashboardApp() {
               widget={w}
               tempUnit={settings.tempUnit}
               saveStatus={saveStatus}
+              onWeatherReading={onWeatherReading}
               onChange={(patch) => updateWidget(w.id, patch)}
             />
           </WidgetFrame>
