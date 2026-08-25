@@ -15,6 +15,17 @@ import {
 import type { DashboardSettings, WidgetType } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -22,6 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -347,9 +359,49 @@ export function ControlDock({
               {status && <p className="text-[0.72rem] text-panel-foreground/60">{status}</p>}
             </section>
 
-            <Button variant="ghost" onClick={onReset} className="w-full text-panel-foreground/70">
-              Reset everything
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" className="w-full text-panel-foreground/70">
+                  Reset everything
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset everything?</AlertDialogTitle>
+                  <AlertDialogDescription className="text-panel-foreground/60">
+                    This permanently removes all of your Drift setup on this device:
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <ul className="list-disc space-y-1 pl-5 text-[0.8rem] text-panel-foreground/70">
+                  <li>All widgets and their positions, sizes and layouts</li>
+                  <li>Shortcuts and shortcut groups</li>
+                  <li>Notes text</li>
+                  <li>Stock and crypto market widgets and saved tickers</li>
+                  <li>Colours, overlay, opacity and font scale</li>
+                  <li>Background image and rotation choice</li>
+                  <li>Weather city and temperature unit</li>
+                  <li>Clock and search preferences</li>
+                </ul>
+                <p className="text-[0.72rem] text-panel-foreground/50">
+                  Only Drift’s own data is cleared — nothing from other websites or your browser is
+                  touched. Copy your setup from “Transfer setup” first if you want a backup.
+                </p>
+                <AlertDialogFooter>
+                  <AlertDialogCancel autoFocus>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      onReset();
+                      setBgInput("");
+                      setStatus("Everything was reset");
+                    }}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Reset Everything
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
           </div>
         </SheetContent>
       </Sheet>
