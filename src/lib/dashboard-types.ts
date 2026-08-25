@@ -19,7 +19,19 @@ export interface WidgetConfig {
   latitude?: number;
   longitude?: number;
   timezone?: string;
+  /** clock: 12-hour clock with AM/PM instead of 24-hour */
+  hour12?: boolean;
   showSeconds?: boolean;
+  /** clock: show the weekday/date line */
+  showDate?: boolean;
+  /** clock: relative text size multiplier, 0.6..2.2 */
+  clockScale?: number;
+  /** clock/text alignment inside the widget */
+  align?: "left" | "center" | "right";
+  /** weather: this widget's own temperature unit */
+  unit?: "celsius" | "fahrenheit";
+  /** weather: let current conditions tint the page background */
+  reactiveBackground?: boolean;
 }
 
 export interface Widget {
@@ -52,6 +64,7 @@ export interface ShortcutGroup {
 export interface DashboardSettings {
   backgroundUrl: string | null;
   rotateBackground: boolean; // pick a new nature photo on every visit
+  /** legacy global unit; kept only to seed per-widget units on migration */
   tempUnit: "celsius" | "fahrenheit";
   overlay: number; // 0..1
   widgetOpacity: number; // 0.3..1
@@ -164,11 +177,16 @@ export const defaultState = (): DashboardState => ({
       h: 130,
       z: 4,
       glass: false,
-      config: { city: "San Francisco", latitude: 37.7749, longitude: -122.4194 },
+      config: {
+        city: "San Francisco",
+        latitude: 37.7749,
+        longitude: -122.4194,
+        unit: "celsius",
+      },
     },
   ],
 });
 
 export const STORAGE_KEY = "aurora-dashboard-v1";
 /** Bumped when the persisted shape changes; see migrateState in use-dashboard. */
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
