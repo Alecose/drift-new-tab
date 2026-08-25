@@ -186,6 +186,36 @@ export function useDashboard() {
     }));
   }, []);
 
+  /**
+   * Atomically moves one shortcut to `groupId` (null = main row) and inserts it
+   * before `beforeId`, or at the end of that group when `beforeId` is null.
+   * Every other field (label, url, icon, colour, custom config) is preserved and
+   * nothing is ever removed — an unknown id is a no-op, so a cancelled drag
+   * cannot duplicate or delete an item.
+   */
+  const placeShortcut = useCallback(
+    (id: string, groupId: string | null, beforeId: string | null = null) => {
+      setState((s) => {
+        const item = s.shortcuts.find((x) => x.id === id);
+        if (!item || id === beforeId) return s;
+        const rest = s.shortcuts.filter((x) => x.id !== id);
+        let index = beforeId ? rest.findIndex((x) => x.id === beforeId) : -1;
+        if (index < 0) {
+          let last = -1;
+          rest.forEach((x, i) => {
+            if ((x.groupId ?? null) === groupId) last = i;
+          });
+          index = last >= 0 ? last + 1 : rest.length;
+        }
+        const next = [...rest];
+        next.splice(index, 0, { ...item, groupId });
+        return { ...s, shortcuts: next };
+      });
+    },
+    [],
+  );
+
+
   const removeShortcut = useCallback((id: string) => {
     setState((s) => ({ ...s, shortcuts: s.shortcuts.filter((x) => x.id !== id) }));
   }, []);
