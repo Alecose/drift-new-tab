@@ -169,6 +169,44 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
               onCheckedChange={(v) => setDraft({ ...draft, glass: v })}
             />
           </Row>
+
+          <div className="space-y-3 rounded-lg border border-panel-foreground/12 p-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
+                Colours
+              </Label>
+              <Switch
+                aria-label="Override global colours"
+                checked={Boolean(draft.theme)}
+                onCheckedChange={(v) =>
+                  setDraft({ ...draft, theme: v ? { ...globalTheme } : null })
+                }
+              />
+            </div>
+            {draft.theme ? (
+              <ThemeEditor
+                scope="widget"
+                tokens={mergeTheme(globalTheme, draft.theme)}
+                overridden={Object.keys(draft.theme) as Array<keyof typeof globalTheme>}
+                onChange={(patch) =>
+                  setDraft({
+                    ...draft,
+                    theme: sanitizeOverride({ ...(draft.theme ?? {}), ...patch }),
+                  })
+                }
+                onResetToken={(key) => {
+                  const next = { ...(draft.theme ?? {}) };
+                  delete next[key];
+                  setDraft({ ...draft, theme: sanitizeOverride(next) });
+                }}
+                onResetAll={() => setDraft({ ...draft, theme: null })}
+              />
+            ) : (
+              <p className="text-[0.72rem] text-panel-foreground/50">
+                Following the global theme. Turn this on to give only this widget its own colours.
+              </p>
+            )}
+          </div>
         </div>
 
         <DialogFooter>
