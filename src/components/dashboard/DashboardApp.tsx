@@ -134,7 +134,11 @@ export function DashboardApp() {
           {orderedWidgets.map((w) => (
             <div
               key={w.id}
-              style={{ opacity: settings.widgetOpacity, height: Math.min(w.h, 320) }}
+              style={{
+                opacity: settings.widgetOpacity,
+                height: Math.min(w.h, 320),
+                ...(w.theme ? themeVars(mergeTheme(theme, w.theme)) : {}),
+              }}
               className={cn(
                 "relative w-full overflow-hidden rounded-2xl text-on-media",
                 w.glass ? "glass-surface p-3" : "p-1",
@@ -164,7 +168,8 @@ export function DashboardApp() {
             onChange={(patch) => updateWidget(w.id, patch)}
             onRemove={() => removeWidget(w.id)}
             onBringToFront={() => bringToFront(w.id)}
-            onConfigure={w.type === "notes" ? undefined : () => setConfigId(w.id)}
+            themeStyle={w.theme ? themeVars(mergeTheme(theme, w.theme)) : undefined}
+            onConfigure={() => setConfigId(w.id)}
           >
             <WidgetRenderer
               widget={w}
