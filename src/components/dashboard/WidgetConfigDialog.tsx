@@ -55,6 +55,13 @@ export function WidgetConfigDialog({
   const set = (patch: Partial<Widget["config"]>) =>
     setDraft({ ...draft, config: { ...draft.config, ...patch } });
 
+  /** "This device" means: store no timezone at all. */
+  const clearTimezone = () => {
+    const config = { ...draft.config };
+    delete config.timezone;
+    setDraft({ ...draft, config });
+  };
+
   const embedUrlInvalid =
     draft.type === "embed" &&
     Boolean(draft.config.url?.trim()) &&
@@ -227,9 +234,7 @@ export function WidgetConfigDialog({
                 <Select
                   value={draft.config.timezone ?? "local"}
                   onValueChange={(v) =>
-                    v === "local"
-                      ? set({ timezone: undefined })
-                      : set({ timezone: v })
+                    v === "local" ? clearTimezone() : set({ timezone: v })
                   }
                 >
                   <SelectTrigger>
