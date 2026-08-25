@@ -1,3 +1,5 @@
+import { DEFAULT_THEME, type ThemeOverride, type ThemeTokens } from "./theme";
+
 export type WidgetType =
   | "stock"
   | "crypto"
@@ -61,6 +63,8 @@ export interface DashboardSettings {
   align: "top" | "center";
   snapToGrid: boolean;
   gridSize: number; // px
+  /** global colour theme; widgets may override individual tokens */
+  theme: ThemeTokens;
 }
 
 export interface DashboardState {
@@ -106,6 +110,7 @@ export const defaultState = (): DashboardState => ({
     align: "top",
     snapToGrid: true,
     gridSize: 16,
+    theme: { ...DEFAULT_THEME },
   },
   shortcuts: [
     { id: uid(), label: "YouTube", url: "https://youtube.com" },
