@@ -6,16 +6,21 @@ import {
   fetchEmbeddable,
   fetchFeed,
   fetchStockQuote,
+  searchTickers as searchTickersDirect,
   type FeedItem,
   type Quote,
+  type TickerSuggestion,
 } from "./market-direct";
 
-export type { FeedItem, Quote };
+export type { FeedItem, Quote, TickerSuggestion };
 
 export const getStockQuote = ({ data }: { data: { symbol: string } }) =>
   fetchStockQuote(data.symbol);
 
 export const getCryptoQuote = ({ data }: { data: { coin: string } }) => fetchCryptoQuote(data.coin);
+
+export const searchTickers = ({ data }: { data: { query: string } }) =>
+  searchTickersDirect(data.query);
 
 export const getFeed = ({ data }: { data: { url: string } }) => fetchFeed(data.url);
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import { normalizeUrl } from "@/lib/site-utils";
+import { TickerSearch } from "@/components/dashboard/TickerSearch";
 import {
   Dialog,
   DialogContent,
@@ -19,9 +20,12 @@ interface Props {
   widget: Widget | null;
   onClose: () => void;
   onSave: (id: string, patch: Partial<Widget>) => void;
+  /** keys of tickers already on the board, e.g. `stock:AAPL` */
+  takenKeys?: string[];
 }
 
-export function WidgetConfigDialog({ widget, onClose, onSave }: Props) {
+
+export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: Props) {
   const [draft, setDraft] = useState<Widget | null>(widget);
   const [geoBusy, setGeoBusy] = useState(false);
 
@@ -54,9 +58,13 @@ export function WidgetConfigDialog({ widget, onClose, onSave }: Props) {
       }
       setGeoBusy(false);
     }
-    onSave(draft.id, { config, glass: draft.glass });
+    onSave(draft.id, { config, glass: draft.glass, type: draft.type });
     onClose();
   };
+
+  const isTicker = draft.type === "stock" || draft.type === "crypto";
+  const tickerValue =
+    draft.type === "crypto" ? (draft.config.coin ?? "") : (draft.config.symbol ?? "");
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -69,24 +77,38 @@ export function WidgetConfigDialog({ widget, onClose, onSave }: Props) {
         </DialogHeader>
 
         <div className="space-y-4">
-          {draft.type === "stock" && (
-            <Field label="Ticker symbol">
-              <Input
-                value={draft.config.symbol ?? ""}
-                onChange={(e) => set({ symbol: e.target.value.toUpperCase() })}
-                placeholder="AAPL"
+          {isTicker && (
+            <Field
+              label="Find a ticker"
+              hint={
+                tickerValue
+                  ? `Currently tracking ${draft.type === "crypto" ? tickerValue.replace(/-/g, " ") : tickerValue.toUpperCase()} · use ↑ ↓ and Enter to pick another`
+                  : "Search by company or coin name, or by symbol"
+              }
+            >
+              <TickerSearch
+                kind={draft.type === "crypto" ? "crypto" : "stock"}
+                value={tickerValue}
+                takenKeys={takenKeys}
+                onSelect={(s) => {
+                  if (s.kind === "crypto") {
+                    setDraft({
+                      ...draft,
+                      type: "crypto",
+                      config: { ...draft.config, coin: s.value },
+                    });
+                  } else {
+                    setDraft({
+                      ...draft,
+                      type: "stock",
+                      config: { ...draft.config, symbol: s.value.toUpperCase() },
+                    });
+                  }
+                }}
               />
             </Field>
           )}
-          {draft.type === "crypto" && (
-            <Field label="Coin id" hint="CoinGecko id, e.g. bitcoin, ethereum, solana">
-              <Input
-                value={draft.config.coin ?? ""}
-                onChange={(e) => set({ coin: e.target.value.toLowerCase() })}
-                placeholder="bitcoin"
-              />
-            </Field>
-          )}
+
           {(draft.type === "embed" || draft.type === "rss") && (
             <Field label={draft.type === "embed" ? "Website URL" : "Feed URL"}>
               <Input
