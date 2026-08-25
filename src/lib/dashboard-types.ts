@@ -171,4 +171,4 @@ export const defaultState = (): DashboardState => ({
 
 export const STORAGE_KEY = "aurora-dashboard-v1";
 /** Bumped when the persisted shape changes; see migrateState in use-dashboard. */
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
