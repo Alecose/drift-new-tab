@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
-import { normalizeUrl } from "@/lib/site-utils";
+import { isValidHttpsUrl, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
 import { TickerSearch } from "@/components/dashboard/TickerSearch";
 import {
   Dialog,
@@ -124,9 +124,16 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
                 value={draft.config.url ?? ""}
                 onChange={(e) => set({ url: e.target.value })}
                 placeholder={
-                  draft.type === "embed" ? "example.com" : "https://feeds.bbci.co.uk/news/rss.xml"
+                  draft.type === "embed"
+                    ? "https://example.com"
+                    : "https://feeds.bbci.co.uk/news/rss.xml"
                 }
               />
+              {embedUrlInvalid && (
+                <p className="mt-1 text-xs text-destructive">
+                  Enter a valid https:// website address.
+                </p>
+              )}
             </Field>
           )}
           {(draft.type === "embed" || draft.type === "rss") && (
