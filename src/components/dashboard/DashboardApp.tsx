@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import defaultBg from "@/assets/bg-default.jpg";
 import { randomBackground } from "@/lib/backgrounds";
 import { ClockStrip } from "@/components/dashboard/ClockStrip";
@@ -8,6 +8,8 @@ import { ShortcutRow } from "@/components/dashboard/ShortcutRow";
 import { WidgetConfigDialog } from "@/components/dashboard/WidgetConfigDialog";
 import { WidgetFrame } from "@/components/dashboard/WidgetFrame";
 import { WidgetRenderer } from "@/components/dashboard/WidgetRenderer";
+import { AlignmentGuides } from "@/components/dashboard/AlignmentGuides";
+import { nextZ, toRect } from "@/lib/layout-utils";
 import { useDashboard } from "@/lib/use-dashboard";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +38,37 @@ export function DashboardApp() {
   const { settings, shortcuts, groups, widgets } = state;
 
   const [rotatingBg, setRotatingBg] = useState<string | null>(null);
+  const [viewport, setViewport] = useState({ vw: 1280, vh: 800 });
+
+  useEffect(() => {
+    const read = () => setViewport({ vw: window.innerWidth, vh: window.innerHeight });
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+
+  /** Narrow windows fall back to a readable stacked column instead of free layout. */
+  const stacked = viewport.vw < 720;
+
+  const rects = useMemo(
+    () => widgets.map((w) => ({ id: w.id, rect: toRect(w, viewport.vw, viewport.vh) })),
+    [widgets, viewport.vw, viewport.vh],
+  );
+
+  const bringToFront = useCallback(
+    (id: string) => {
+      const top = nextZ(widgets);
+      const current = widgets.find((w) => w.id === id);
+      if (current && (current.z ?? 0) === top - 1) return;
+      updateWidget(id, { z: top });
+    },
+    [widgets, updateWidget],
+  );
+
+  const orderedWidgets = useMemo(
+    () => [...widgets].sort((a, b) => (a.z ?? 0) - (b.z ?? 0)),
+    [widgets],
+  );
 
   useEffect(() => {
     if (!hydrated) return;
@@ -47,7 +80,10 @@ export function DashboardApp() {
 
   return (
     <main
-      className="relative min-h-screen w-full overflow-hidden bg-cover bg-center bg-no-repeat"
+      className={cn(
+        "relative min-h-screen w-full bg-cover bg-center bg-no-repeat",
+        stacked ? "overflow-x-hidden" : "overflow-hidden",
+      )}
       style={{
         backgroundImage: `url(${settings.backgroundUrl ?? rotatingBg ?? defaultBg})`,
         fontSize: `${settings.fontScale}rem`,
@@ -92,15 +128,41 @@ export function DashboardApp() {
         )}
       </div>
 
+      {hydrated && stacked && (
+        <div className="relative z-20 mx-auto flex w-full max-w-md flex-col gap-4 px-5 pb-28 pt-6">
+          {orderedWidgets.map((w) => (
+            <div
+              key={w.id}
+              style={{ opacity: settings.widgetOpacity, height: Math.min(w.h, 320) }}
+              className={cn(
+                "relative w-full overflow-hidden rounded-2xl text-on-media",
+                w.glass ? "glass-surface p-3" : "p-1",
+              )}
+            >
+              <WidgetRenderer
+                widget={w}
+                tempUnit={settings.tempUnit}
+                saveStatus={saveStatus}
+                onChange={(patch) => updateWidget(w.id, patch)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
       {hydrated &&
-        widgets.map((w) => (
+        !stacked &&
+        orderedWidgets.map((w) => (
           <WidgetFrame
             key={w.id}
             widget={w}
             editing={editing}
             opacity={settings.widgetOpacity}
+            grid={settings.snapToGrid ? settings.gridSize : 0}
+            siblings={rects.filter((r) => r.id !== w.id).map((r) => r.rect)}
             onChange={(patch) => updateWidget(w.id, patch)}
             onRemove={() => removeWidget(w.id)}
+            onBringToFront={() => bringToFront(w.id)}
             onConfigure={w.type === "notes" ? undefined : () => setConfigId(w.id)}
           >
             <WidgetRenderer
@@ -112,9 +174,11 @@ export function DashboardApp() {
           </WidgetFrame>
         ))}
 
-      {editing && (
+      {editing && !stacked && <AlignmentGuides />}
+
+      {editing && !stacked && (
         <p className="fixed bottom-8 left-1/2 z-30 -translate-x-1/2 text-[0.78rem] text-on-media-muted text-shadow-media">
-          Drag to move · pull the corner to resize · hover a widget for options
+          Drag to move · pull any edge or corner to resize{settings.snapToGrid ? " · snapping on" : ""} · hover a widget for options
         </p>
       )}
 

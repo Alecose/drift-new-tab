@@ -266,6 +266,21 @@ export function ControlDock({
                 checked={settings.showClock}
                 onChange={(v) => onUpdateSettings({ showClock: v })}
               />
+              <ToggleRow
+                label="Snap to grid"
+                checked={settings.snapToGrid}
+                onChange={(v) => onUpdateSettings({ snapToGrid: v })}
+              />
+              {settings.snapToGrid && (
+                <SliderRow
+                  label="Grid size"
+                  value={settings.gridSize}
+                  min={4}
+                  max={48}
+                  step={4}
+                  onChange={(v) => onUpdateSettings({ gridSize: Math.round(v) })}
+                />
+              )}
             </section>
 
             <section className="space-y-3">
