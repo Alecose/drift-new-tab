@@ -114,14 +114,17 @@ export function WidgetFrame({
           w: Math.round(latest.w),
           h: Math.round(latest.h),
         });
-        target.removeEventListener("pointermove", move);
-        target.removeEventListener("pointerup", up);
-        target.removeEventListener("pointercancel", up);
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
       };
 
-      target.addEventListener("pointermove", move);
-      target.addEventListener("pointerup", up);
-      target.addEventListener("pointercancel", up);
+      // Listening on `window` (rather than the handle element) keeps the gesture
+      // alive even when the pointer leaves the small resize handle or the
+      // browser releases implicit pointer capture mid-gesture.
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
     },
     [editing, onBringToFront, onChange, siblings, widget.h, widget.w, widget.x, widget.y],
   );
@@ -201,7 +204,9 @@ export function WidgetFrame({
         <>
           {/* transparent shield so iframes / inputs never swallow drag gestures */}
           <div className="absolute inset-0 rounded-2xl" />
-          <div className="pointer-events-auto absolute -top-3 right-1 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          {/* z-30 keeps these controls above the resize handles they overlap */}
+          <div className="pointer-events-auto absolute -top-3 right-1 z-30 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+
             {onConfigure && (
               <button
                 type="button"

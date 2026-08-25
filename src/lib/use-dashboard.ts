@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readRaw, removeRaw, writeRaw } from "./storage";
+import { readRaw, removeRaw, subscribeRaw, writeRaw } from "./storage";
 import { encodeConfig } from "./config-transfer";
 import { MIN_H, MIN_W, nextZ } from "./layout-utils";
 import { sanitizeOverride, sanitizeTheme } from "./theme";
@@ -67,6 +67,10 @@ export function useDashboard() {
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Last payload this tab persisted, so its own echo is ignored. */
+  const lastWritten = useRef<string | null>(null);
+  /** True while this tab has a local change waiting to be written. */
+  const pending = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -74,7 +78,10 @@ export function useDashboard() {
       let next = defaultState();
       try {
         const raw = await readRaw(STORAGE_KEY);
-        if (raw) next = migrateState(JSON.parse(raw) as Partial<DashboardState>);
+        if (raw) {
+          next = migrateState(JSON.parse(raw) as Partial<DashboardState>);
+          lastWritten.current = raw;
+        }
       } catch {
         /* corrupt payload: fall back to defaults, never throw */
       }
@@ -96,13 +103,36 @@ export function useDashboard() {
     const t = setTimeout(() => {
       void (async () => {
         const ok = await writeRaw(STORAGE_KEY, payload);
+        lastWritten.current = payload;
+        pending.current = false;
         setSaveStatus(ok ? "saved" : "error");
         if (savedTimer.current) clearTimeout(savedTimer.current);
         if (ok) savedTimer.current = setTimeout(() => setSaveStatus("idle"), 1400);
       })();
     }, 400);
+    pending.current = true;
     return () => clearTimeout(t);
   }, [state, hydrated]);
+
+  // Several new tabs share one storage area. Without this, an idle tab would
+  // later flush its stale snapshot and silently undo edits made in another tab.
+  // Idle tabs adopt whatever another page wrote; a tab with unsaved local edits
+  // keeps its own (it is about to write anyway).
+  useEffect(() => {
+    if (!hydrated) return;
+    return subscribeRaw(STORAGE_KEY, (value) => {
+      if (pending.current) return;
+      if (value == null || value === lastWritten.current) return;
+      try {
+        const next = migrateState(JSON.parse(value) as Partial<DashboardState>);
+        lastWritten.current = value;
+        setState(next);
+      } catch {
+        /* ignore malformed external writes */
+      }
+    });
+  }, [hydrated]);
+
 
   // Last-chance flush so text typed right before closing the tab is kept.
   useEffect(() => {

@@ -278,6 +278,8 @@ export function ControlDock({
                   max={48}
                   step={4}
                   onChange={(v) => onUpdateSettings({ gridSize: Math.round(v) })}
+                  format={(v) => `${Math.round(v)}px`}
+
                 />
               )}
             </section>
@@ -359,6 +361,7 @@ function SliderRow({
   max,
   step,
   onChange,
+  format,
 }: {
   label: string;
   value: number;
@@ -366,6 +369,7 @@ function SliderRow({
   max: number;
   step: number;
   onChange: (v: number) => void;
+  format?: (v: number) => string;
 }) {
   return (
     <div className="space-y-2.5">
@@ -374,9 +378,10 @@ function SliderRow({
           {label}
         </Label>
         <span className="text-[0.72rem] tabular-nums text-panel-foreground/60">
-          {Math.round(value * 100)}%
+          {format ? format(value) : `${Math.round(value * 100)}%`}
         </span>
       </div>
+
       <Slider
         value={[value]}
         min={min}
