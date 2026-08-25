@@ -10,6 +10,7 @@ import {
   Plus,
   Settings,
   StickyNote,
+  Brush,
   Wand2,
 } from "lucide-react";
 import type { DashboardSettings, WidgetType } from "@/lib/dashboard-types";
