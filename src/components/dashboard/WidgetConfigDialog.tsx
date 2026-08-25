@@ -36,9 +36,18 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
   const set = (patch: Partial<Widget["config"]>) =>
     setDraft({ ...draft, config: { ...draft.config, ...patch } });
 
+  const embedUrlInvalid =
+    draft.type === "embed" &&
+    Boolean(draft.config.url?.trim()) &&
+    !isValidHttpsUrl(draft.config.url ?? "");
+
   const save = async () => {
     let config = { ...draft.config };
-    if (draft.type === "embed" || draft.type === "rss") {
+    if (draft.type === "embed") {
+      const normalized = normalizeHttpsUrl(config.url ?? "");
+      if (normalized) config.url = normalized;
+      else delete config.url;
+    } else if (draft.type === "rss") {
       if (config.url) config.url = normalizeUrl(config.url);
       else delete config.url;
     }
