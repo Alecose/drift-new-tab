@@ -254,24 +254,13 @@ export function useDashboard() {
     setState(migrateState(payload));
   }, []);
 
-
-  const importState = useCallback((raw: string) => {
-    try {
-      const parsed = JSON.parse(raw) as Partial<DashboardState>;
-      if (!parsed || typeof parsed !== "object") return false;
-      setState(migrateState(parsed));
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
-
   return {
     state,
     hydrated,
     saveStatus,
-    exportState,
-    importState,
+    exportCode,
+    applyImport,
+
 
     updateSettings,
     addWidget,
