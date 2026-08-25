@@ -87,7 +87,7 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
               }
             >
               <TickerSearch
-                kind={draft.type}
+                kind={draft.type === "crypto" ? "crypto" : "stock"}
                 value={tickerValue}
                 takenKeys={takenKeys}
                 onSelect={(s) => {
