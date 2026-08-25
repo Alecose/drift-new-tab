@@ -26,6 +26,8 @@ interface Props {
   onRemove: () => void;
   onBringToFront: () => void;
   onConfigure?: (() => void) | undefined;
+  /** CSS variables for a widget that overrides the global colour theme */
+  themeStyle?: React.CSSProperties | undefined;
   children: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function WidgetFrame({
   onRemove,
   onBringToFront,
   onConfigure,
+  themeStyle,
   children,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
