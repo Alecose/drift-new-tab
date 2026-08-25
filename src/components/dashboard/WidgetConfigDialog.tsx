@@ -3,6 +3,8 @@ import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
 import { isValidHttpsUrl, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
 import { TickerSearch } from "@/components/dashboard/TickerSearch";
+import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
+import { mergeTheme, sanitizeOverride, type ThemeTokens } from "@/lib/theme";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +20,8 @@ import { Switch } from "@/components/ui/switch";
 
 interface Props {
   widget: Widget | null;
+  /** resolved global theme, used as the base for per-widget overrides */
+  globalTheme: ThemeTokens;
   onClose: () => void;
   onSave: (id: string, patch: Partial<Widget>) => void;
   /** keys of tickers already on the board, e.g. `stock:AAPL` */
@@ -25,7 +29,13 @@ interface Props {
 }
 
 
-export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: Props) {
+export function WidgetConfigDialog({
+  widget,
+  globalTheme,
+  onClose,
+  onSave,
+  takenKeys = [],
+}: Props) {
   const [draft, setDraft] = useState<Widget | null>(widget);
   const [geoBusy, setGeoBusy] = useState(false);
 
