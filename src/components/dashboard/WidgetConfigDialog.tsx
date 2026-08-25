@@ -345,10 +345,23 @@ function Field({
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-between">
-      <Label>{label}</Label>
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <Label>{label}</Label>
+        {hint && (
+          <p className="mt-1 text-[0.7rem] leading-snug text-panel-foreground/50">{hint}</p>
+        )}
+      </div>
       {children}
     </div>
   );
