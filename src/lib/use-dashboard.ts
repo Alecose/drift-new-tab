@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readRaw, writeRaw } from "./storage";
+import { readRaw, removeRaw, writeRaw } from "./storage";
 import {
   STORAGE_KEY,
   STATE_VERSION,
@@ -186,7 +186,11 @@ export function useDashboard() {
     setState((s) => ({ ...s, shortcuts }));
   }, []);
 
-  const reset = useCallback(() => setState(defaultState()), []);
+  // Clears only Drift's own storage key — no other site or browser data.
+  const reset = useCallback(() => {
+    void removeRaw(STORAGE_KEY);
+    setState(defaultState());
+  }, []);
 
   const exportState = useCallback(() => JSON.stringify(state, null, 2), [state]);
 

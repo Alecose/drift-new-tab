@@ -83,3 +83,23 @@ export async function writeRaw(key: string, value: string): Promise<boolean> {
 
   return ok;
 }
+
+/** Remove a single Drift key. Only the keys Drift owns are ever touched. */
+export async function removeRaw(key: string): Promise<void> {
+  const g = globalThis as unknown as {
+    chrome?: { storage?: { local?: { remove?: (keys: string[]) => Promise<void> } } };
+  };
+  const remove = g.chrome?.storage?.local?.remove;
+  if (typeof remove === "function") {
+    try {
+      await g.chrome!.storage!.local!.remove!([key]);
+    } catch {
+      /* ignore: the default state is written back right after */
+    }
+  }
+  try {
+    localArea()?.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
