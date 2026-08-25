@@ -288,7 +288,7 @@ export async function decodeConfig(input: string): Promise<DecodeResult> {
   // Re-run the allow-list on the way in as well: an imported code can only ever
   // set known fields, never inject extra data.
   const payload = buildTransferPayload({
-    version: candidate.version,
+    version: typeof candidate.version === "number" ? candidate.version : 1,
     settings: (candidate.settings ?? {}) as DashboardSettings,
     shortcuts: candidate.shortcuts,
     groups: Array.isArray(candidate.groups) ? candidate.groups : [],
