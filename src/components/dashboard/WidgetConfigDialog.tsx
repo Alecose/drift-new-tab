@@ -17,6 +17,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TIMEZONES, localTimezone } from "@/lib/timezones";
 
 interface Props {
   widget: Widget | null;
@@ -161,21 +170,105 @@ export function WidgetConfigDialog({
             </Field>
           )}
           {draft.type === "weather" && (
-            <Field label="City">
-              <Input
-                value={draft.config.city ?? ""}
-                onChange={(e) => set({ city: e.target.value })}
-                placeholder="Lisbon"
-              />
-            </Field>
+            <>
+              <Field label="City" hint="Each Weather widget keeps its own location and unit.">
+                <Input
+                  value={draft.config.city ?? ""}
+                  onChange={(e) => set({ city: e.target.value })}
+                  placeholder="Lisbon"
+                />
+              </Field>
+              <Field label="Temperature unit">
+                <div className="grid grid-cols-2 gap-2">
+                  {(["celsius", "fahrenheit"] as const).map((u) => (
+                    <Button
+                      key={u}
+                      type="button"
+                      variant={(draft.config.unit ?? "celsius") === u ? "default" : "secondary"}
+                      onClick={() => set({ unit: u })}
+                    >
+                      {u === "celsius" ? "°C" : "°F"}
+                    </Button>
+                  ))}
+                </div>
+              </Field>
+              <Row
+                label="Weather-reactive background"
+                hint="Temporarily matches the page background to current conditions and day or night. Your saved background comes back when this is off."
+              >
+                <Switch
+                  checked={draft.config.reactiveBackground ?? false}
+                  onCheckedChange={(v) => set({ reactiveBackground: v })}
+                />
+              </Row>
+            </>
           )}
           {draft.type === "clock" && (
-            <Row label="Show seconds">
-              <Switch
-                checked={draft.config.showSeconds ?? false}
-                onCheckedChange={(v) => set({ showSeconds: v })}
-              />
-            </Row>
+            <>
+              <Row label="24-hour time" hint="Off shows a 12-hour clock with AM/PM.">
+                <Switch
+                  checked={!(draft.config.hour12 ?? false)}
+                  onCheckedChange={(v) => set({ hour12: !v })}
+                />
+              </Row>
+              <Row label="Show seconds">
+                <Switch
+                  checked={draft.config.showSeconds ?? false}
+                  onCheckedChange={(v) => set({ showSeconds: v })}
+                />
+              </Row>
+              <Row label="Show date">
+                <Switch
+                  checked={draft.config.showDate ?? true}
+                  onCheckedChange={(v) => set({ showDate: v })}
+                />
+              </Row>
+              <Field label="Timezone">
+                <Select
+                  value={draft.config.timezone ?? "local"}
+                  onValueChange={(v) =>
+                    v === "local"
+                      ? set({ timezone: undefined })
+                      : set({ timezone: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    <SelectItem value="local">This device ({localTimezone()})</SelectItem>
+                    {TIMEZONES.map((z) => (
+                      <SelectItem key={z} value={z}>
+                        {z.replace(/_/g, " ")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label={`Text size · ${Math.round((draft.config.clockScale ?? 1) * 100)}%`}>
+                <Slider
+                  value={[draft.config.clockScale ?? 1]}
+                  min={0.6}
+                  max={2.2}
+                  step={0.05}
+                  onValueChange={([v]) => set({ clockScale: v ?? 1 })}
+                />
+              </Field>
+              <Field label="Alignment">
+                <div className="grid grid-cols-3 gap-2">
+                  {(["left", "center", "right"] as const).map((a) => (
+                    <Button
+                      key={a}
+                      type="button"
+                      variant={(draft.config.align ?? "left") === a ? "default" : "secondary"}
+                      onClick={() => set({ align: a })}
+                    >
+                      {a[0]!.toUpperCase() + a.slice(1)}
+                    </Button>
+                  ))}
+                </div>
+              </Field>
+            </>
           )}
 
           <Row label="Glass background">
