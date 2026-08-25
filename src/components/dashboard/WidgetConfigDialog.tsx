@@ -172,7 +172,7 @@ export function WidgetConfigDialog({ widget, onClose, onSave, takenKeys = [] }: 
         </div>
 
         <DialogFooter>
-          <Button onClick={save} disabled={geoBusy}>
+          <Button onClick={save} disabled={geoBusy || embedUrlInvalid}>
             {geoBusy ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>
