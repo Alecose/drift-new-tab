@@ -1,3 +1,4 @@
+import type { DrawStroke } from "./draw-utils";
 import { DEFAULT_THEME, type ThemeOverride, type ThemeTokens } from "./theme";
 
 export type WidgetType =
@@ -7,7 +8,8 @@ export type WidgetType =
   | "rss"
   | "clock"
   | "weather"
-  | "notes";
+  | "notes"
+  | "draw";
 
 export interface WidgetConfig {
   symbol?: string;
@@ -32,6 +34,11 @@ export interface WidgetConfig {
   unit?: "celsius" | "fahrenheit";
   /** weather: let current conditions tint the page background */
   reactiveBackground?: boolean;
+  /** draw: vector strokes in widget-local px */
+  strokes?: DrawStroke[];
+  drawTool?: "pen" | "eraser";
+  drawColor?: string;
+  drawWidth?: number;
 }
 
 export interface Widget {
@@ -100,6 +107,7 @@ export const WIDGET_META: Record<
   clock: { label: "Clock", description: "Time and date", w: 260, h: 130 },
   weather: { label: "Weather", description: "Current conditions", w: 230, h: 130 },
   notes: { label: "Notes", description: "A quick scratchpad", w: 280, h: 190 },
+  draw: { label: "Draw", description: "Sketch freely with pen and eraser", w: 360, h: 260 },
 };
 
 export const uid = () => {

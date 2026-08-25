@@ -54,6 +54,7 @@ const ICONS: Record<WidgetType, typeof Clock> = {
   clock: Clock,
   weather: Cloud,
   notes: StickyNote,
+  draw: Brush,
 };
 
 
