@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readRaw, removeRaw, writeRaw } from "./storage";
+import { MIN_H, MIN_W, nextZ } from "./layout-utils";
 import {
   STORAGE_KEY,
   STATE_VERSION,
@@ -21,12 +22,18 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
   if (!parsed || typeof parsed !== "object") return base;
 
   const seen = new Set<string>();
-  const widgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).map((w) => {
+  const widgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).map((w, i) => {
     // v1 data could carry duplicate/absent ids, which made two Notes widgets
     // share (and overwrite) the same text.
     const id = typeof w.id === "string" && w.id && !seen.has(w.id) ? w.id : uid();
     seen.add(id);
-    return { ...w, id, config: { ...(w.config ?? {}) } };
+    // v2 data had no layer order and could hold off-screen coordinates.
+    const z = typeof w.z === "number" && Number.isFinite(w.z) ? w.z : i + 1;
+    const x = Number.isFinite(w.x) ? Math.min(Math.max(w.x, 0), 0.98) : 0.1;
+    const y = Number.isFinite(w.y) ? Math.min(Math.max(w.y, 0), 0.98) : 0.2;
+    const width = Number.isFinite(w.w) ? Math.max(w.w, MIN_W) : 200;
+    const height = Number.isFinite(w.h) ? Math.max(w.h, MIN_H) : 120;
+    return { ...w, id, z, x, y, w: width, h: height, config: { ...(w.config ?? {}) } };
   });
 
   return {
@@ -114,6 +121,7 @@ export function useDashboard() {
             y: 0.3 + ((count * 0.06) % 0.4),
             w: meta.w,
             h: meta.h,
+            z: nextZ(s.widgets),
             glass: false,
             config:
               type === "rss"

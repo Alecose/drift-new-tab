@@ -27,6 +27,8 @@ export interface Widget {
   y: number;
   w: number;
   h: number;
+  /** stacking order; higher renders above */
+  z?: number;
   glass: boolean;
   config: WidgetConfig;
 }
@@ -55,6 +57,8 @@ export interface DashboardSettings {
   showShortcuts: boolean;
   searchEngine: "google" | "duckduckgo" | "bing";
   align: "top" | "center";
+  snapToGrid: boolean;
+  gridSize: number; // px
 }
 
 export interface DashboardState {
@@ -98,6 +102,8 @@ export const defaultState = (): DashboardState => ({
     showShortcuts: true,
     searchEngine: "google",
     align: "top",
+    snapToGrid: true,
+    gridSize: 16,
   },
   shortcuts: [
     { id: uid(), label: "YouTube", url: "https://youtube.com" },
@@ -116,6 +122,7 @@ export const defaultState = (): DashboardState => ({
       y: 0.56,
       w: 190,
       h: 96,
+      z: 1,
       glass: false,
       config: { symbol: "AAPL" },
     },
@@ -126,6 +133,7 @@ export const defaultState = (): DashboardState => ({
       y: 0.56,
       w: 190,
       h: 96,
+      z: 2,
       glass: false,
       config: { symbol: "NVDA" },
     },
@@ -136,6 +144,7 @@ export const defaultState = (): DashboardState => ({
       y: 0.56,
       w: 190,
       h: 96,
+      z: 3,
       glass: false,
       config: { coin: "bitcoin" },
     },
@@ -146,6 +155,7 @@ export const defaultState = (): DashboardState => ({
       y: 0.14,
       w: 230,
       h: 130,
+      z: 4,
       glass: false,
       config: { city: "San Francisco", latitude: 37.7749, longitude: -122.4194 },
     },
@@ -154,4 +164,4 @@ export const defaultState = (): DashboardState => ({
 
 export const STORAGE_KEY = "aurora-dashboard-v1";
 /** Bumped when the persisted shape changes; see migrateState in use-dashboard. */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
