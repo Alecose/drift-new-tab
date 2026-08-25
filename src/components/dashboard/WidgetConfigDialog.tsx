@@ -204,6 +204,7 @@ export function WidgetConfigDialog({
                 hint="Temporarily matches the page background to current conditions and day or night. Your saved background comes back when this is off."
               >
                 <Switch
+                  aria-label="Weather-reactive background"
                   checked={draft.config.reactiveBackground ?? false}
                   onCheckedChange={(v) => set({ reactiveBackground: v })}
                 />
