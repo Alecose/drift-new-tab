@@ -44,15 +44,6 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     retry: 0,
   });
 
-
-  const { data, isPending } = useQuery({
-    queryKey: ["embeddable", url],
-    queryFn: () => checkFn({ data: { url } }),
-    enabled: Boolean(url),
-    staleTime: 30 * 60_000,
-    retry: 0,
-  });
-
   const loadedRef = useRef(loaded);
   loadedRef.current = loaded;
 
@@ -65,6 +56,20 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
+
+  // Pasted HTML / embed code takes precedence over the URL path.
+  if (html) {
+    return (
+      <iframe
+        title={widget.config.title ?? "Embedded content"}
+        srcDoc={htmlDocument(html)}
+        className="h-full w-full rounded-xl border-0 bg-transparent"
+        sandbox={HTML_SANDBOX}
+        referrerPolicy="no-referrer"
+        allow="fullscreen; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+      />
+    );
+  }
 
   if (!url) {
     return (
