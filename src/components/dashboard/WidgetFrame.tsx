@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -13,12 +14,13 @@ import {
   MIN_DRAG_DISTANCE,
   MIN_H,
   MIN_W,
-  clampNumber,
   clampRect,
   hasValidRect,
   snapValue,
+  toRect,
   type Rect,
 } from "@/lib/layout-utils";
+
 import { cn } from "@/lib/utils";
 
 type HandleDir = "se" | "sw" | "ne" | "nw" | "e" | "s" | "w" | "n";
@@ -31,6 +33,9 @@ interface Props {
   snapEnabled: boolean;
   /** grid step in px */
   gridSize: number;
+  /** viewport size the pixel geometry is resolved against */
+  vw: number;
+  vh: number;
   /** pixel rects of the other widgets, kept for future guide targets */
   siblings: Rect[];
   onChange: (patch: Partial<Widget>) => void;
@@ -48,6 +53,8 @@ export function WidgetFrame({
   opacity,
   snapEnabled,
   gridSize,
+  vw,
+  vh,
   siblings,
   onChange,
   onRemove,
@@ -59,10 +66,23 @@ export function WidgetFrame({
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<null | "drag" | "resize">(null);
   const [snappingActive, setSnappingActive] = useState(false);
+  /** Live geometry during a gesture; null means "use the saved geometry". */
+  const [preview, setPreview] = useState<Rect | null>(null);
+  const committed = toRect(widget, vw, vh);
+  const rect = preview ?? committed;
+
+  /**
+   * The preview is dropped only once the saved geometry has actually changed —
+   * dropping it any earlier would render one frame at the old position, which is
+   * the snap-back glitch users see at the end of a drag.
+   */
+  useEffect(() => {
+    setPreview(null);
+  }, [widget.x, widget.y, widget.w, widget.h, vw, vh]);
 
   /**
    * Gestures start only from explicit controls, wait for real pointer movement,
-   * paint directly during motion, then commit one validated state update.
+   * then commit one validated state update.
    */
   const runGesture = useCallback(
     (
@@ -71,14 +91,10 @@ export function WidgetFrame({
       kind: "drag" | "resize",
     ) => {
       if (!editing || e.button !== 0) return;
-      const el = ref.current;
-      if (!el) return;
       e.preventDefault();
       e.stopPropagation();
 
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const start = clampRect({ x: widget.x * vw, y: widget.y * vh, w: widget.w, h: widget.h }, vw, vh);
+      const start = toRect(widget, vw, vh);
       const startX = e.clientX;
       const startY = e.clientY;
       let latest = start;
@@ -95,10 +111,7 @@ export function WidgetFrame({
 
       const paint = () => {
         frame = 0;
-        el.style.left = `${latest.x}px`;
-        el.style.top = `${latest.y}px`;
-        el.style.width = `${latest.w}px`;
-        el.style.height = `${latest.h}px`;
+        setPreview(latest);
       };
 
       const move = (ev: PointerEvent) => {
@@ -133,30 +146,30 @@ export function WidgetFrame({
       const up = () => {
         if (frame) cancelAnimationFrame(frame);
         clearGuides();
-        setActive(null);
         setSnappingActive(false);
-        el.style.left = "";
-        el.style.top = "";
-        el.style.width = "";
-        el.style.height = "";
+        setActive(null);
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
         if (started && hasValidRect(latest)) {
+          setPreview(latest);
           onChange({
             x: latest.x / vw,
             y: latest.y / vh,
             w: Math.round(latest.w),
             h: Math.round(latest.h),
           });
+        } else {
+          setPreview(null);
         }
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", up);
-        window.removeEventListener("pointercancel", up);
       };
 
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", up);
     },
-    [editing, gridSize, onBringToFront, onChange, snapEnabled, siblings, widget.h, widget.w, widget.x, widget.y],
+
+    [editing, gridSize, onBringToFront, onChange, snapEnabled, vw, vh, widget],
   );
 
   const startDrag = useCallback(
@@ -199,11 +212,6 @@ export function WidgetFrame({
     [gridSize, runGesture],
   );
 
-  const left = `${clampNumber(widget.x, 0, 0.98) * 100}%`;
-  const top = `${clampNumber(widget.y, 0, 0.98) * 100}%`;
-  const safeWidth = Math.round(Math.max(clampNumber(widget.w, MIN_W, Number.MAX_SAFE_INTEGER), MIN_W));
-  const safeHeight = Math.round(Math.max(clampNumber(widget.h, MIN_H, Number.MAX_SAFE_INTEGER), MIN_H));
-
   return (
     <div
       ref={ref}
@@ -211,10 +219,11 @@ export function WidgetFrame({
       data-widget-id={widget.id}
       data-widget-type={widget.type}
       style={{
-        left,
-        top,
-        width: safeWidth,
-        height: safeHeight,
+        left: rect.x,
+        top: rect.y,
+        width: rect.w,
+        height: rect.h,
+
         opacity,
         zIndex: 20 + (widget.z ?? 0),
         ...(themeStyle ?? {}),

@@ -196,7 +196,10 @@ export function DashboardApp() {
             opacity={settings.widgetOpacity}
             snapEnabled={settings.snapToGrid}
             gridSize={settings.gridSize}
+            vw={viewport.vw}
+            vh={viewport.vh}
             siblings={rects.filter((r) => r.id !== w.id).map((r) => r.rect)}
+
             onChange={(patch) => updateWidget(w.id, patch)}
             onRemove={() => removeWidget(w.id)}
             onBringToFront={() => bringToFront(w.id)}
