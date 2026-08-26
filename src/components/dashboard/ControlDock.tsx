@@ -574,11 +574,13 @@ export function ControlDock({
 }
 
 /** A Block element renders nothing when its keywords don't match the query. */
+type BlockProps = { title?: string; description?: string; keywords?: string };
 function blockVisible(node: React.ReactNode, match: (k: string) => boolean) {
-  if (!isValidElement<{ title?: string; description?: string; keywords?: string }>(node)) return false;
-  const { title = "", description = "", keywords = "" } = node.props;
-  return match(`${title} ${description} ${keywords}`);
+  if (!node || !isValidElement(node)) return false;
+  const props = (node as React.ReactElement<BlockProps>).props ?? {};
+  return match(`${props.title ?? ""} ${props.description ?? ""} ${props.keywords ?? ""}`);
 }
+
 
 
 function CategoryPanel({
