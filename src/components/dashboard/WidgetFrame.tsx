@@ -207,6 +207,9 @@ export function WidgetFrame({
   return (
     <div
       ref={ref}
+      data-widget-frame="true"
+      data-widget-id={widget.id}
+      data-widget-type={widget.type}
       style={{
         left,
         top,
@@ -311,7 +314,9 @@ function Handle({
 }) {
   return (
     <div
-      role="presentation"
+      role="button"
+      aria-label={`Resize widget ${dir}`}
+      tabIndex={-1}
       onPointerDown={(e) => onStart(e, dir)}
       className={cn(
         "absolute touch-none rounded-full bg-on-media/65 opacity-70 shadow-sm transition-opacity duration-200 hover:opacity-100",
@@ -332,7 +337,9 @@ function Corner({
 }) {
   return (
     <div
-      role="presentation"
+      role="button"
+      aria-label={`Resize widget ${dir}`}
+      tabIndex={-1}
       onPointerDown={(e) => onStart(e, dir)}
       className={cn(
         "absolute size-3.5 touch-none rounded-full border border-foreground/20 bg-on-media/85 opacity-80 shadow-sm transition-opacity duration-200 hover:opacity-100",
