@@ -62,17 +62,27 @@ export function WidgetConfigDialog({
     setDraft({ ...draft, config });
   };
 
+  /** The Website widget accepts either a URL or pasted HTML in one field. */
+  const embedValue = draft.config.url ?? draft.config.html ?? "";
+  const embedIsHtml = looksLikeHtml(embedValue);
   const embedUrlInvalid =
     draft.type === "embed" &&
-    Boolean(draft.config.url?.trim()) &&
-    !isValidHttpsUrl(draft.config.url ?? "");
+    Boolean(embedValue.trim()) &&
+    !embedIsHtml &&
+    !isValidHttpsUrl(embedValue);
 
   const save = async () => {
     let config = { ...draft.config };
     if (draft.type === "embed") {
-      const normalized = normalizeHttpsUrl(config.url ?? "");
-      if (normalized) config.url = normalized;
-      else delete config.url;
+      if (embedIsHtml) {
+        config.html = embedValue;
+        delete config.url;
+      } else {
+        delete config.html;
+        const normalized = normalizeHttpsUrl(embedValue);
+        if (normalized) config.url = normalized;
+        else delete config.url;
+      }
     } else if (draft.type === "rss") {
       if (config.url) config.url = normalizeUrl(config.url);
       else delete config.url;
