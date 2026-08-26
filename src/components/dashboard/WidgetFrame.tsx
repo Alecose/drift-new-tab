@@ -225,11 +225,6 @@ export function WidgetFrame({
     [gridSize, runGesture],
   );
 
-  const left = `${clampNumber(widget.x, 0, 0.98) * 100}%`;
-  const top = `${clampNumber(widget.y, 0, 0.98) * 100}%`;
-  const safeWidth = Math.round(Math.max(clampNumber(widget.w, MIN_W, Number.MAX_SAFE_INTEGER), MIN_W));
-  const safeHeight = Math.round(Math.max(clampNumber(widget.h, MIN_H, Number.MAX_SAFE_INTEGER), MIN_H));
-
   return (
     <div
       ref={ref}
@@ -237,10 +232,11 @@ export function WidgetFrame({
       data-widget-id={widget.id}
       data-widget-type={widget.type}
       style={{
-        left,
-        top,
-        width: safeWidth,
-        height: safeHeight,
+        left: rect.x,
+        top: rect.y,
+        width: rect.w,
+        height: rect.h,
+
         opacity,
         zIndex: 20 + (widget.z ?? 0),
         ...(themeStyle ?? {}),
