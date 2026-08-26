@@ -182,7 +182,7 @@ export function WidgetFrame({
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", up);
     },
-    [editing, gridSize, onBringToFront, onChange, snapEnabled, siblings, widget.h, widget.w, widget.x, widget.y],
+    [editing, gridSize, onBringToFront, onChange, snapEnabled, vw, vh, widget],
   );
 
   const startDrag = useCallback(
