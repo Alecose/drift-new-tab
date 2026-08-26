@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { isValidElement, useMemo, useState } from "react";
 import {
   BarChart3,
   Bitcoin,
