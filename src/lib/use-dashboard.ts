@@ -53,7 +53,7 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     }
     return { ...w, id, z, x, y, w: width, h: height, theme, config };
   });
-  const rawSettings = parsed.settings ?? {};
+  const rawSettings: Partial<DashboardSettings> = parsed.settings ?? {};
 
   return {
     version: STATE_VERSION,
