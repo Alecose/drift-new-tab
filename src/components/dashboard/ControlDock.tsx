@@ -610,13 +610,18 @@ function CategoryPanel({
 
 function SearchResults({
   sections,
+  match,
 }: {
   sections: Record<CategoryId, { common: React.ReactNode[]; advanced: React.ReactNode[] }>;
+  match: (keywords: string) => boolean;
 }) {
   const groups = CATEGORIES.map((c) => {
-    const nodes = [...sections[c.id].common, ...sections[c.id].advanced].filter(Boolean);
+    const nodes = [...sections[c.id].common, ...sections[c.id].advanced].filter((n) =>
+      blockVisible(n, match),
+    );
     return { label: c.label, nodes };
-  }).filter((g) => hasContent(g.nodes));
+  }).filter((g) => g.nodes.length > 0);
+
 
   if (groups.length === 0) {
     return <p className="pt-6 text-[0.8rem] text-panel-foreground/55">No settings match your search.</p>;
