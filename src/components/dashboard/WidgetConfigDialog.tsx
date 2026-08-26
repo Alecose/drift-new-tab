@@ -149,22 +149,32 @@ export function WidgetConfigDialog({
             </Field>
           )}
 
-          {(draft.type === "embed" || draft.type === "rss") && (
-            <Field label={draft.type === "embed" ? "Website URL" : "Feed URL"}>
-              <Input
-                value={draft.config.url ?? ""}
-                onChange={(e) => set({ url: e.target.value })}
-                placeholder={
-                  draft.type === "embed"
-                    ? "https://example.com"
-                    : "https://feeds.bbci.co.uk/news/rss.xml"
-                }
+          {draft.type === "embed" && (
+            <Field
+              label="Website URL or embed code"
+              hint="Paste an https:// address, or paste HTML / embed code (e.g. a YouTube <iframe>) to render it directly."
+            >
+              <Textarea
+                value={embedValue}
+                onChange={(e) => set({ url: e.target.value, html: undefined })}
+                placeholder="https://example.com  —  or  <iframe src=…></iframe>"
+                spellCheck={false}
+                className="min-h-[72px] resize-y font-mono text-[0.72rem]"
               />
               {embedUrlInvalid && (
                 <p className="mt-1 text-xs text-destructive">
-                  Enter a valid https:// website address.
+                  Enter a valid https:// website address, or paste HTML embed code.
                 </p>
               )}
+            </Field>
+          )}
+          {draft.type === "rss" && (
+            <Field label="Feed URL">
+              <Input
+                value={draft.config.url ?? ""}
+                onChange={(e) => set({ url: e.target.value })}
+                placeholder="https://feeds.bbci.co.uk/news/rss.xml"
+              />
             </Field>
           )}
           {(draft.type === "embed" || draft.type === "rss") && (
