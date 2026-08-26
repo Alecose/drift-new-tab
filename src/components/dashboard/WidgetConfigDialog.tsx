@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
-import { isValidHttpsUrl, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
+import { isValidHttpsUrl, looksLikeHtml, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
 import { TickerSearch } from "@/components/dashboard/TickerSearch";
 import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
 import { mergeTheme, sanitizeOverride, type ThemeTokens } from "@/lib/theme";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
