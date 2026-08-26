@@ -101,6 +101,8 @@ export function ShortcutRow({
     dragId ?? e.dataTransfer.getData("text/plain") ?? null;
 
   const submit = () => {
+    // Quick shortcuts are links only — HTML/embed code belongs to the Website widget.
+    if (looksLikeHtml(url)) return;
     const normalized = normalizeUrl(url);
     if (!normalized) return;
     onAdd(label.trim() || labelFor(normalized), normalized, addTarget);
