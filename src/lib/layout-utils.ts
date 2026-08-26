@@ -4,12 +4,34 @@ export const MIN_W = 130;
 export const MIN_H = 72;
 /** How close (px) an edge must be to snap onto a guide. */
 export const SNAP_TOLERANCE = 7;
+/** Ignore tiny pointer jitter so a normal click never becomes a move/resize. */
+export const MIN_DRAG_DISTANCE = 4;
 
 export interface Rect {
   x: number;
   y: number;
   w: number;
   h: number;
+}
+
+export function finiteNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+export function clampNumber(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(Math.max(value, min), max);
+}
+
+export function hasValidRect(rect: Rect): boolean {
+  return (
+    Number.isFinite(rect.x) &&
+    Number.isFinite(rect.y) &&
+    Number.isFinite(rect.w) &&
+    Number.isFinite(rect.h) &&
+    rect.w >= MIN_W &&
+    rect.h >= MIN_H
+  );
 }
 
 export function viewportSize() {
@@ -21,18 +43,29 @@ export function viewportSize() {
 
 /** Widget stored fractions -> pixel rect. */
 export function toRect(w: Widget, vw: number, vh: number): Rect {
-  return { x: w.x * vw, y: w.y * vh, w: w.w, h: w.h };
+  const safeW = Math.max(finiteNumber(w.w, MIN_W), MIN_W);
+  const safeH = Math.max(finiteNumber(w.h, MIN_H), MIN_H);
+  return clampRect(
+    {
+      x: finiteNumber(w.x, 0.1) * vw,
+      y: finiteNumber(w.y, 0.2) * vh,
+      w: safeW,
+      h: safeH,
+    },
+    vw,
+    vh,
+  );
 }
 
 /** Keeps a widget fully inside the viewport so it can never become unreachable. */
 export function clampRect(rect: Rect, vw: number, vh: number): Rect {
-  const w = Math.min(Math.max(rect.w, MIN_W), Math.max(vw - 8, MIN_W));
-  const h = Math.min(Math.max(rect.h, MIN_H), Math.max(vh - 8, MIN_H));
+  const w = Math.min(Math.max(finiteNumber(rect.w, MIN_W), MIN_W), Math.max(vw - 8, MIN_W));
+  const h = Math.min(Math.max(finiteNumber(rect.h, MIN_H), MIN_H), Math.max(vh - 8, MIN_H));
   return {
     w,
     h,
-    x: Math.min(Math.max(rect.x, 0), Math.max(vw - w, 0)),
-    y: Math.min(Math.max(rect.y, 0), Math.max(vh - h, 0)),
+    x: clampNumber(finiteNumber(rect.x, 0), 0, Math.max(vw - w, 0)),
+    y: clampNumber(finiteNumber(rect.y, 0), 0, Math.max(vh - h, 0)),
   };
 }
 

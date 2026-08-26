@@ -16,6 +16,8 @@ export const Route = createFileRoute("/")({
         content:
           "Shortcuts, search and draggable floating widgets over a full-screen scenic background. Fully customizable, saved on your device.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: DashboardApp,
