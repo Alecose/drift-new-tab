@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readRaw, removeRaw, subscribeRaw, writeRaw } from "./storage";
 import { encodeConfig } from "./config-transfer";
-import { MIN_H, MIN_W, nextZ } from "./layout-utils";
+import { clampNumber, finiteNumber, MIN_H, MIN_W, nextZ } from "./layout-utils";
 import { sanitizeOverride, sanitizeTheme } from "./theme";
 import {
   STORAGE_KEY,
@@ -26,20 +26,23 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
   const legacyUnit =
     parsed.settings?.tempUnit === "fahrenheit" ? "fahrenheit" : "celsius";
   const seen = new Set<string>();
-  const widgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).map((w, i) => {
+  const rawWidgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).filter(
+    (w): w is Widget => !!w && typeof w === "object",
+  );
+  const widgets = rawWidgets.map((w, i) => {
     // v1 data could carry duplicate/absent ids, which made two Notes widgets
     // share (and overwrite) the same text.
     const id = typeof w.id === "string" && w.id && !seen.has(w.id) ? w.id : uid();
     seen.add(id);
     // v2 data had no layer order and could hold off-screen coordinates.
-    const z = typeof w.z === "number" && Number.isFinite(w.z) ? w.z : i + 1;
+    const z = finiteNumber(w.z, i + 1);
     // 0.88 (not 0.98) keeps a rescued widget grabbable: at 98% only a sliver of
     // it would remain on screen.
-    const x = Number.isFinite(w.x) ? Math.min(Math.max(w.x, 0), 0.88) : 0.1;
-    const y = Number.isFinite(w.y) ? Math.min(Math.max(w.y, 0), 0.88) : 0.2;
+    const x = clampNumber(finiteNumber(w.x, 0.1), 0, 0.88);
+    const y = clampNumber(finiteNumber(w.y, 0.2), 0, 0.88);
 
-    const width = Number.isFinite(w.w) ? Math.max(w.w, MIN_W) : 200;
-    const height = Number.isFinite(w.h) ? Math.max(w.h, MIN_H) : 120;
+    const width = Math.round(Math.max(finiteNumber(w.w, 200), MIN_W));
+    const height = Math.round(Math.max(finiteNumber(w.h, 120), MIN_H));
     // v3 data had no per-widget colour override.
     const theme = sanitizeOverride(w.theme ?? null);
     const config = { ...(w.config ?? {}) };
@@ -50,14 +53,17 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     }
     return { ...w, id, z, x, y, w: width, h: height, theme, config };
   });
+  const rawSettings: Partial<DashboardSettings> = parsed.settings ?? {};
 
   return {
     version: STATE_VERSION,
     settings: {
       ...base.settings,
-      ...(parsed.settings ?? {}),
+      ...rawSettings,
+      snapToGrid: rawSettings.snapToGrid === false ? false : Boolean(rawSettings.snapToGrid ?? base.settings.snapToGrid),
+      gridSize: Math.round(clampNumber(finiteNumber(rawSettings.gridSize, base.settings.gridSize), 5, 40)),
       // v3 and earlier had no colour theme; unknown/invalid values fall back.
-      theme: sanitizeTheme(parsed.settings?.theme ?? base.settings.theme),
+      theme: sanitizeTheme(rawSettings.theme ?? base.settings.theme),
     },
     shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
     groups: Array.isArray(parsed.groups) ? parsed.groups : base.groups,
@@ -192,7 +198,16 @@ export function useDashboard() {
   const updateWidget = useCallback((id: string, patch: Partial<Widget>) => {
     setState((s) => ({
       ...s,
-      widgets: s.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)),
+      widgets: s.widgets.map((w) => {
+        if (w.id !== id) return w;
+        const next = { ...w, ...patch };
+        if ("x" in patch) next.x = clampNumber(finiteNumber(patch.x, w.x), 0, 0.98);
+        if ("y" in patch) next.y = clampNumber(finiteNumber(patch.y, w.y), 0, 0.98);
+        if ("w" in patch) next.w = Math.round(Math.max(finiteNumber(patch.w, w.w), MIN_W));
+        if ("h" in patch) next.h = Math.round(Math.max(finiteNumber(patch.h, w.h), MIN_H));
+        if ("z" in patch) next.z = finiteNumber(patch.z, w.z ?? 1);
+        return next;
+      }),
     }));
   }, []);
 

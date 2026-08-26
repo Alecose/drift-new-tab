@@ -266,7 +266,7 @@ export function ControlDock({
                 onChange={(v) => onUpdateSettings({ showClock: v })}
               />
               <ToggleRow
-                label="Snap to grid"
+                label="Enable Shift-to-snap"
                 checked={settings.snapToGrid}
                 onChange={(v) => onUpdateSettings({ snapToGrid: v })}
               />
@@ -274,12 +274,11 @@ export function ControlDock({
                 <SliderRow
                   label="Grid size"
                   value={settings.gridSize}
-                  min={4}
-                  max={48}
-                  step={4}
+                  min={5}
+                  max={40}
+                  step={5}
                   onChange={(v) => onUpdateSettings({ gridSize: Math.round(v) })}
                   format={(v) => `${Math.round(v)}px`}
-
                 />
               )}
             </section>

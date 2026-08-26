@@ -194,7 +194,8 @@ export function DashboardApp() {
             widget={w}
             editing={editing}
             opacity={settings.widgetOpacity}
-            grid={settings.snapToGrid ? settings.gridSize : 0}
+            snapEnabled={settings.snapToGrid}
+            gridSize={settings.gridSize}
             siblings={rects.filter((r) => r.id !== w.id).map((r) => r.rect)}
             onChange={(patch) => updateWidget(w.id, patch)}
             onRemove={() => removeWidget(w.id)}
@@ -217,7 +218,7 @@ export function DashboardApp() {
 
       {editing && !stacked && (
         <p className="fixed bottom-8 left-1/2 z-30 -translate-x-1/2 text-[0.78rem] text-on-media-muted text-shadow-media">
-          Drag to move · pull any edge or corner to resize{settings.snapToGrid ? " · snapping on" : ""} · hover a widget for options
+          Use the move handle to drag · resize from handles{settings.snapToGrid ? " · hold Shift to snap" : ""} · hover a widget for options
         </p>
       )}
 
