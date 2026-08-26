@@ -15,6 +15,8 @@ export interface WidgetConfig {
   symbol?: string;
   coin?: string;
   url?: string;
+  /** embed widget only: pasted HTML / embed code, rendered in a sandboxed frame */
+  html?: string;
   title?: string;
   text?: string;
   city?: string;

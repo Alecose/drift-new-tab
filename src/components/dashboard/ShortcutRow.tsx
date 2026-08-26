@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FolderMinus, FolderPlus, MoveRight, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Shortcut, ShortcutGroup } from "@/lib/dashboard-types";
-import { faviconFor, hostOf, labelFor, normalizeUrl } from "@/lib/site-utils";
+import { faviconFor, hostOf, labelFor, looksLikeHtml, normalizeUrl } from "@/lib/site-utils";
 import {
   Dialog,
   DialogContent,
@@ -101,6 +101,8 @@ export function ShortcutRow({
     dragId ?? e.dataTransfer.getData("text/plain") ?? null;
 
   const submit = () => {
+    // Quick shortcuts are links only — HTML/embed code belongs to the Website widget.
+    if (looksLikeHtml(url)) return;
     const normalized = normalizeUrl(url);
     if (!normalized) return;
     onAdd(label.trim() || labelFor(normalized), normalized, addTarget);

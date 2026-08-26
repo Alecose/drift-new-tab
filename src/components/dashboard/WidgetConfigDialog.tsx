@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Widget } from "@/lib/dashboard-types";
 import { WIDGET_META } from "@/lib/dashboard-types";
-import { isValidHttpsUrl, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
+import { isValidHttpsUrl, looksLikeHtml, normalizeHttpsUrl, normalizeUrl } from "@/lib/site-utils";
 import { TickerSearch } from "@/components/dashboard/TickerSearch";
 import { ThemeEditor } from "@/components/dashboard/ThemeEditor";
 import { mergeTheme, sanitizeOverride, type ThemeTokens } from "@/lib/theme";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -62,17 +63,27 @@ export function WidgetConfigDialog({
     setDraft({ ...draft, config });
   };
 
+  /** The Website widget accepts either a URL or pasted HTML in one field. */
+  const embedValue = draft.config.url ?? draft.config.html ?? "";
+  const embedIsHtml = looksLikeHtml(embedValue);
   const embedUrlInvalid =
     draft.type === "embed" &&
-    Boolean(draft.config.url?.trim()) &&
-    !isValidHttpsUrl(draft.config.url ?? "");
+    Boolean(embedValue.trim()) &&
+    !embedIsHtml &&
+    !isValidHttpsUrl(embedValue);
 
   const save = async () => {
     let config = { ...draft.config };
     if (draft.type === "embed") {
-      const normalized = normalizeHttpsUrl(config.url ?? "");
-      if (normalized) config.url = normalized;
-      else delete config.url;
+      if (embedIsHtml) {
+        config.html = embedValue;
+        delete config.url;
+      } else {
+        delete config.html;
+        const normalized = normalizeHttpsUrl(embedValue);
+        if (normalized) config.url = normalized;
+        else delete config.url;
+      }
     } else if (draft.type === "rss") {
       if (config.url) config.url = normalizeUrl(config.url);
       else delete config.url;
@@ -149,22 +160,32 @@ export function WidgetConfigDialog({
             </Field>
           )}
 
-          {(draft.type === "embed" || draft.type === "rss") && (
-            <Field label={draft.type === "embed" ? "Website URL" : "Feed URL"}>
-              <Input
-                value={draft.config.url ?? ""}
+          {draft.type === "embed" && (
+            <Field
+              label="Website URL or embed code"
+              hint="Paste an https:// address, or paste HTML / embed code (e.g. a YouTube <iframe>) to render it directly."
+            >
+              <Textarea
+                value={embedValue}
                 onChange={(e) => set({ url: e.target.value })}
-                placeholder={
-                  draft.type === "embed"
-                    ? "https://example.com"
-                    : "https://feeds.bbci.co.uk/news/rss.xml"
-                }
+                placeholder="https://example.com  —  or  <iframe src=…></iframe>"
+                spellCheck={false}
+                className="min-h-[72px] resize-y font-mono text-[0.72rem]"
               />
               {embedUrlInvalid && (
                 <p className="mt-1 text-xs text-destructive">
-                  Enter a valid https:// website address.
+                  Enter a valid https:// website address, or paste HTML embed code.
                 </p>
               )}
+            </Field>
+          )}
+          {draft.type === "rss" && (
+            <Field label="Feed URL">
+              <Input
+                value={draft.config.url ?? ""}
+                onChange={(e) => set({ url: e.target.value })}
+                placeholder="https://feeds.bbci.co.uk/news/rss.xml"
+              />
             </Field>
           )}
           {(draft.type === "embed" || draft.type === "rss") && (

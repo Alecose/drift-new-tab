@@ -14,8 +14,22 @@ import type { Widget } from "@/lib/dashboard-types";
  */
 const SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";
 
+/**
+ * Pasted HTML runs in an opaque-origin sandbox (no allow-same-origin), so it
+ * cannot touch Drift's storage, cookies or extension APIs.
+ */
+const HTML_SANDBOX = "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox";
+
+function htmlDocument(html: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:transparent;color:#fff;font:14px/1.5 system-ui,sans-serif;overflow:auto}
+img,video,iframe{max-width:100%}a{color:inherit}</style></head><body>${html}</body></html>`;
+}
+
 export function EmbedWidget({ widget }: { widget: Widget }) {
   const checkFn = useServerFn(checkEmbeddable);
+  const html = widget.config.html?.trim() ?? "";
   const raw = widget.config.url ?? "";
   const url = normalizeHttpsUrl(raw);
   const [failed, setFailed] = useState(false);
@@ -25,7 +39,7 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
   const { data, isPending } = useQuery({
     queryKey: ["embeddable", url],
     queryFn: () => checkFn({ data: { url } }),
-    enabled: Boolean(url),
+    enabled: Boolean(url) && !html,
     staleTime: 30 * 60_000,
     retry: 0,
   });
@@ -42,6 +56,20 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
+
+  // Pasted HTML / embed code takes precedence over the URL path.
+  if (html) {
+    return (
+      <iframe
+        title={widget.config.title ?? "Embedded content"}
+        srcDoc={htmlDocument(html)}
+        className="h-full w-full rounded-xl border-0 bg-transparent"
+        sandbox={HTML_SANDBOX}
+        referrerPolicy="no-referrer"
+        allow="fullscreen; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+      />
+    );
+  }
 
   if (!url) {
     return (
