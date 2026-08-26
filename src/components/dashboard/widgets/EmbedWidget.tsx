@@ -36,18 +36,14 @@ export function EmbedWidget({ widget }: { widget: Widget }) {
   const [loaded, setLoaded] = useState(false);
   const [force, setForce] = useState(false);
 
-  if (html) {
-    return (
-      <iframe
-        title={widget.config.title ?? "Embedded content"}
-        srcDoc={htmlDocument(html)}
-        className="h-full w-full rounded-xl border-0 bg-transparent"
-        sandbox={HTML_SANDBOX}
-        referrerPolicy="no-referrer"
-        allow="fullscreen; autoplay; clipboard-write; encrypted-media; picture-in-picture"
-      />
-    );
-  }
+  const { data, isPending } = useQuery({
+    queryKey: ["embeddable", url],
+    queryFn: () => checkFn({ data: { url } }),
+    enabled: Boolean(url) && !html,
+    staleTime: 30 * 60_000,
+    retry: 0,
+  });
+
 
   const { data, isPending } = useQuery({
     queryKey: ["embeddable", url],
