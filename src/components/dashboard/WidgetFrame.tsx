@@ -66,26 +66,23 @@ export function WidgetFrame({
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<null | "drag" | "resize">(null);
   const [snappingActive, setSnappingActive] = useState(false);
-  const rect = toRect(widget, vw, vh);
+  /** Live geometry during a gesture; null means "use the saved geometry". */
+  const [preview, setPreview] = useState<Rect | null>(null);
+  const committed = toRect(widget, vw, vh);
+  const rect = preview ?? committed;
 
   /**
-   * After a gesture commits, the inline pixel styles painted during the drag are
-   * kept until React has rendered the new geometry — clearing them any earlier
-   * would show one frame at the old position (the classic snap-back glitch).
+   * The preview is dropped only once the saved geometry has actually changed —
+   * dropping it any earlier would render one frame at the old position, which is
+   * the snap-back glitch users see at the end of a drag.
    */
   useEffect(() => {
-    const el = ref.current;
-    if (!el || active) return;
-    el.style.left = "";
-    el.style.top = "";
-    el.style.width = "";
-    el.style.height = "";
-  }, [active, rect.x, rect.y, rect.w, rect.h]);
-
+    setPreview(null);
+  }, [widget.x, widget.y, widget.w, widget.h, vw, vh]);
 
   /**
    * Gestures start only from explicit controls, wait for real pointer movement,
-   * paint directly during motion, then commit one validated state update.
+   * then commit one validated state update.
    */
   const runGesture = useCallback(
     (
@@ -94,13 +91,10 @@ export function WidgetFrame({
       kind: "drag" | "resize",
     ) => {
       if (!editing || e.button !== 0) return;
-      const el = ref.current;
-      if (!el) return;
       e.preventDefault();
       e.stopPropagation();
 
       const start = toRect(widget, vw, vh);
-
       const startX = e.clientX;
       const startY = e.clientY;
       let latest = start;
@@ -117,10 +111,7 @@ export function WidgetFrame({
 
       const paint = () => {
         frame = 0;
-        el.style.left = `${latest.x}px`;
-        el.style.top = `${latest.y}px`;
-        el.style.width = `${latest.w}px`;
-        el.style.height = `${latest.h}px`;
+        setPreview(latest);
       };
 
       const move = (ev: PointerEvent) => {
@@ -156,13 +147,12 @@ export function WidgetFrame({
         if (frame) cancelAnimationFrame(frame);
         clearGuides();
         setSnappingActive(false);
+        setActive(null);
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", up);
         if (started && hasValidRect(latest)) {
-          // Keep the painted inline geometry; the effect above clears it once
-          // React has rendered the committed values.
-          paint();
+          setPreview(latest);
           onChange({
             x: latest.x / vw,
             y: latest.y / vh,
@@ -170,19 +160,15 @@ export function WidgetFrame({
             h: Math.round(latest.h),
           });
         } else {
-          el.style.left = "";
-          el.style.top = "";
-          el.style.width = "";
-          el.style.height = "";
+          setPreview(null);
         }
-        setActive(null);
       };
-
 
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", up);
     },
+
     [editing, gridSize, onBringToFront, onChange, snapEnabled, vw, vh, widget],
   );
 
