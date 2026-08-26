@@ -200,11 +200,11 @@ export type DecodeResult =
   | { ok: true; payload: DashboardState; summary: TransferSummary }
   | { ok: false; error: string };
 
-function summarize(payload: DashboardState): TransferSummary {
+function summarize(payload: DashboardState, formatVersion: string): TransferSummary {
   const counts = new Map<WidgetType, number>();
   for (const w of payload.widgets) counts.set(w.type, (counts.get(w.type) ?? 0) + 1);
   return {
-    formatVersion: CODEC_PREFIX,
+    formatVersion,
     stateVersion: typeof payload.version === "number" ? payload.version : 1,
     widgets: payload.widgets.length,
     widgetBreakdown: [...counts.entries()].map(([type, count]) => ({
@@ -220,81 +220,154 @@ function summarize(payload: DashboardState): TransferSummary {
 }
 
 /**
- * Validates a pasted code end to end. Returns a plain-language error instead of
- * throwing, so a bad paste can never disturb the live setup.
+ * Turns already-parsed JSON into a sanitised payload. Shared by the current
+ * codec and every legacy import path, so an old code can never inject fields
+ * the allow-list doesn't know about.
  */
-export async function decodeConfig(input: string): Promise<DecodeResult> {
-  const text = input.trim().replace(/\s+/g, "");
-  if (!text) return { ok: false, error: "Paste a Drift code first." };
-
-  const parts = text.split(".");
-  if (parts.length !== 3) {
-    return { ok: false, error: "This doesn’t look like a Drift code (expected DRIFT1.…)." };
-  }
-  const [prefix, bodyText, checksum] = parts as [string, string, string];
-  if (prefix !== CODEC_PREFIX) {
-    return prefix.startsWith("DRIFT")
-      ? { ok: false, error: `Unsupported code version “${prefix}”. Update Drift and try again.` }
-      : { ok: false, error: "This doesn’t look like a Drift code (expected DRIFT1.…)." };
-  }
-  if (!/^[A-Za-z0-9_-]+$/.test(bodyText) || !/^[A-Za-z0-9_-]+$/.test(checksum)) {
-    return { ok: false, error: "The code contains invalid characters — it may be truncated." };
-  }
-
-  let body: Uint8Array;
-  try {
-    body = fromBase64Url(bodyText);
-  } catch {
-    return { ok: false, error: "The code could not be decoded — it may be incomplete." };
-  }
-  if (body.length < 2) return { ok: false, error: "The code is too short to be valid." };
-  if (crcToken(body) !== checksum) {
-    return { ok: false, error: "Integrity check failed — the code is corrupted or was edited." };
-  }
-
-  const flag = body[0];
-  const data = body.subarray(1);
-  let json: string;
-  try {
-    if (flag === 0x7a) {
-      const inflated = await inflate(data);
-      if (!inflated) {
-        return { ok: false, error: "This browser can’t decompress the code." };
-      }
-      json = new TextDecoder().decode(inflated);
-    } else if (flag === 0x70) {
-      json = new TextDecoder().decode(data);
-    } else {
-      return { ok: false, error: "Unknown code encoding — it may come from a newer Drift." };
-    }
-  } catch {
-    return { ok: false, error: "The code could not be decompressed." };
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    return { ok: false, error: "The code’s contents are not readable." };
-  }
-  if (!parsed || typeof parsed !== "object") {
+function finalize(parsed: unknown, formatVersion: string): DecodeResult {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return { ok: false, error: "The code’s contents are not a Drift setup." };
   }
   const candidate = parsed as Partial<DashboardState>;
-  if (!Array.isArray(candidate.widgets) || !Array.isArray(candidate.shortcuts)) {
+  const widgets = Array.isArray(candidate.widgets) ? candidate.widgets : null;
+  const shortcuts = Array.isArray(candidate.shortcuts) ? candidate.shortcuts : null;
+  const hasSettings = !!candidate.settings && typeof candidate.settings === "object";
+  // Legacy exports sometimes carried only part of the setup — accept anything
+  // that clearly is a Drift snapshot and fill the rest with empty defaults.
+  if (!widgets && !shortcuts && !hasSettings) {
     return { ok: false, error: "The code is missing widgets or shortcuts — nothing was changed." };
   }
 
-  // Re-run the allow-list on the way in as well: an imported code can only ever
-  // set known fields, never inject extra data.
   const payload = buildTransferPayload({
     version: typeof candidate.version === "number" ? candidate.version : 1,
     settings: (candidate.settings ?? {}) as DashboardSettings,
-    shortcuts: candidate.shortcuts,
+    shortcuts: shortcuts ?? [],
     groups: Array.isArray(candidate.groups) ? candidate.groups : [],
-    widgets: candidate.widgets,
+    widgets: widgets ?? [],
   });
   payload.version = typeof candidate.version === "number" ? candidate.version : 1;
 
-  return { ok: true, payload, summary: summarize(payload) };
+  return { ok: true, payload, summary: summarize(payload, formatVersion) };
+}
+
+function parseJson(json: string): unknown | null {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a DRIFT1 body: 1 flag byte + deflate-raw or plain JSON. */
+async function readBody(body: Uint8Array): Promise<{ json: string } | { error: string }> {
+  const flag = body[0];
+  const data = body.subarray(1);
+  try {
+    if (flag === 0x7a) {
+      const inflated = await inflate(data);
+      if (inflated) {
+        const text = new TextDecoder().decode(inflated).trim();
+        if (text.startsWith("{")) return { json: text };
+      }
+    } else if (flag === 0x70) {
+      const text = new TextDecoder().decode(data).trim();
+      if (text.startsWith("{")) return { json: text };
+    }
+  } catch {
+    /* fall through to the legacy readings below */
+  }
+
+  // Legacy bodies had no flag byte: try the whole buffer as JSON or deflate.
+  try {
+    const plain = new TextDecoder().decode(body).trim();
+    if (plain.startsWith("{")) return { json: plain };
+    const inflated = await inflate(body);
+    if (inflated) {
+      const text = new TextDecoder().decode(inflated).trim();
+      if (text.startsWith("{")) return { json: text };
+    }
+  } catch {
+    /* fall through */
+  }
+  return { error: "Unknown code encoding — it may come from a newer Drift." };
+}
+
+/**
+ * Validates a pasted code end to end. Returns a plain-language error instead of
+ * throwing, so a bad paste can never disturb the live setup.
+ *
+ * Accepted on import (export always uses the current DRIFT1 format):
+ *  - DRIFT1.<body>.<crc>   current format
+ *  - DRIFT1.<body>         legacy, no checksum
+ *  - <base64url(json)> or <base64url(deflate-raw(json))>  legacy, no prefix
+ *  - raw JSON              earliest "copy your setup" format
+ */
+export async function decodeConfig(input: string): Promise<DecodeResult> {
+  const trimmed = input.trim();
+  if (!trimmed) return { ok: false, error: "Paste a Drift code first." };
+
+  // Earliest format: the raw JSON snapshot from the original settings textarea.
+  if (trimmed.startsWith("{")) {
+    const parsed = parseJson(trimmed);
+    if (!parsed) return { ok: false, error: "The code’s contents are not readable." };
+    return finalize(parsed, "legacy JSON");
+  }
+
+  const text = trimmed.replace(/\s+/g, "");
+  const parts = text.split(".");
+  const isBase64Url = (value: string) => /^[A-Za-z0-9_-]+$/.test(value);
+
+  if (parts[0]?.toUpperCase().startsWith("DRIFT")) {
+    const [prefix, bodyText, checksum] = parts as [string, string?, string?];
+    if (prefix.toUpperCase() !== CODEC_PREFIX) {
+      return {
+        ok: false,
+        error: `Unsupported code version “${prefix}”. Update Drift and try again.`,
+      };
+    }
+    if (!bodyText || parts.length > 3) {
+      return { ok: false, error: "This doesn’t look like a Drift code (expected DRIFT1.…)." };
+    }
+    if (!isBase64Url(bodyText) || (checksum !== undefined && !isBase64Url(checksum))) {
+      return { ok: false, error: "The code contains invalid characters — it may be truncated." };
+    }
+
+    let body: Uint8Array;
+    try {
+      body = fromBase64Url(bodyText);
+    } catch {
+      return { ok: false, error: "The code could not be decoded — it may be incomplete." };
+    }
+    if (body.length < 2) return { ok: false, error: "The code is too short to be valid." };
+    // Checksum is only verified when present; legacy codes shipped without one.
+    if (checksum !== undefined && crcToken(body) !== checksum) {
+      return { ok: false, error: "Integrity check failed — the code is corrupted or was edited." };
+    }
+
+    const read = await readBody(body);
+    if ("error" in read) return { ok: false, error: read.error };
+    const parsed = parseJson(read.json);
+    if (!parsed) return { ok: false, error: "The code’s contents are not readable." };
+    return finalize(parsed, checksum === undefined ? "legacy DRIFT1" : CODEC_PREFIX);
+  }
+
+  // Legacy prefix-less codes: bare base64url of JSON or deflate-raw JSON.
+  const bare = text.replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  if (isBase64Url(bare)) {
+    let bytes: Uint8Array | null = null;
+    try {
+      bytes = fromBase64Url(bare);
+    } catch {
+      bytes = null;
+    }
+    if (bytes && bytes.length > 1) {
+      const read = await readBody(bytes);
+      if (!("error" in read)) {
+        const parsed = parseJson(read.json);
+        if (parsed) return finalize(parsed, "legacy code");
+      }
+    }
+  }
+
+  return { ok: false, error: "This doesn’t look like a Drift code (expected DRIFT1.…)." };
 }
