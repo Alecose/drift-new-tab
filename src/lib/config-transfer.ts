@@ -265,13 +265,18 @@ async function readBody(body: Uint8Array): Promise<{ json: string } | { error: s
   try {
     if (flag === 0x7a) {
       const inflated = await inflate(data);
-      if (!inflated) return { error: "This browser can’t decompress the code." };
-      return { json: new TextDecoder().decode(inflated) };
+      if (inflated) {
+        const text = new TextDecoder().decode(inflated).trim();
+        if (text.startsWith("{")) return { json: text };
+      }
+    } else if (flag === 0x70) {
+      const text = new TextDecoder().decode(data).trim();
+      if (text.startsWith("{")) return { json: text };
     }
-    if (flag === 0x70) return { json: new TextDecoder().decode(data) };
   } catch {
-    return { error: "The code could not be decompressed." };
+    /* fall through to the legacy readings below */
   }
+
   // Legacy bodies had no flag byte: try the whole buffer as JSON or deflate.
   try {
     const plain = new TextDecoder().decode(body).trim();
