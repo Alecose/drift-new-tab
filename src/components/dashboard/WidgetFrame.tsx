@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -13,10 +14,10 @@ import {
   MIN_DRAG_DISTANCE,
   MIN_H,
   MIN_W,
-  clampNumber,
   clampRect,
   hasValidRect,
   snapValue,
+  toRect,
   type Rect,
 } from "@/lib/layout-utils";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,9 @@ interface Props {
   snapEnabled: boolean;
   /** grid step in px */
   gridSize: number;
+  /** viewport size the pixel geometry is resolved against */
+  vw: number;
+  vh: number;
   /** pixel rects of the other widgets, kept for future guide targets */
   siblings: Rect[];
   onChange: (patch: Partial<Widget>) => void;
@@ -48,6 +52,8 @@ export function WidgetFrame({
   opacity,
   snapEnabled,
   gridSize,
+  vw,
+  vh,
   siblings,
   onChange,
   onRemove,
@@ -59,6 +65,22 @@ export function WidgetFrame({
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<null | "drag" | "resize">(null);
   const [snappingActive, setSnappingActive] = useState(false);
+  const rect = toRect(widget, vw, vh);
+
+  /**
+   * After a gesture commits, the inline pixel styles painted during the drag are
+   * kept until React has rendered the new geometry — clearing them any earlier
+   * would show one frame at the old position (the classic snap-back glitch).
+   */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || active) return;
+    el.style.left = "";
+    el.style.top = "";
+    el.style.width = "";
+    el.style.height = "";
+  }, [active, rect.x, rect.y, rect.w, rect.h]);
+
 
   /**
    * Gestures start only from explicit controls, wait for real pointer movement,
