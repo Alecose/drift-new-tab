@@ -167,7 +167,7 @@ export function WidgetConfigDialog({
             >
               <Textarea
                 value={embedValue}
-                onChange={(e) => set({ url: e.target.value, html: undefined })}
+                onChange={(e) => set({ url: e.target.value })}
                 placeholder="https://example.com  —  or  <iframe src=…></iframe>"
                 spellCheck={false}
                 className="min-h-[72px] resize-y font-mono text-[0.72rem]"
