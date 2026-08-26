@@ -98,9 +98,8 @@ export function WidgetFrame({
       e.preventDefault();
       e.stopPropagation();
 
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const start = clampRect({ x: widget.x * vw, y: widget.y * vh, w: widget.w, h: widget.h }, vw, vh);
+      const start = toRect(widget, vw, vh);
+
       const startX = e.clientX;
       const startY = e.clientY;
       let latest = start;
