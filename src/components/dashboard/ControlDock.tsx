@@ -561,9 +561,9 @@ export function ControlDock({
 
             <div className="min-w-0 flex-1 overflow-y-auto px-5 pb-12 pt-3">
               {searching ? (
-                <SearchResults sections={sections} />
+                <SearchResults sections={sections} match={match} />
               ) : (
-                <CategoryPanel section={sections[category]} />
+                <CategoryPanel key={category} section={sections[category]} />
               )}
             </div>
           </div>
@@ -573,9 +573,13 @@ export function ControlDock({
   );
 }
 
-function hasContent(nodes: React.ReactNode[]) {
-  return nodes.some((n) => n !== null && n !== false);
+/** A Block element renders nothing when its keywords don't match the query. */
+function blockVisible(node: React.ReactNode, match: (k: string) => boolean) {
+  if (!isValidElement<{ title?: string; description?: string; keywords?: string }>(node)) return false;
+  const { title = "", description = "", keywords = "" } = node.props;
+  return match(`${title} ${description} ${keywords}`);
 }
+
 
 function CategoryPanel({
   section,
