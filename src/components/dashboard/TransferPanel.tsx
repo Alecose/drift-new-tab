@@ -69,7 +69,7 @@ export function TransferPanel({ onExportCode, onApplyImport }: Props) {
           setStatus(null);
           setError(null);
         }}
-        placeholder="DRIFT1.…"
+        placeholder="DRIFT1.… (older Drift codes also work)"
         spellCheck={false}
         className="h-24 resize-none break-all font-mono text-[0.68rem]"
       />
