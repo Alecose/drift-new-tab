@@ -40,3 +40,14 @@ export function normalizeHttpsUrl(input: string): string {
 export function isValidHttpsUrl(input: string): boolean {
   return normalizeHttpsUrl(input) !== "";
 }
+
+/**
+ * True when the pasted text is an HTML/embed snippet rather than a URL.
+ * Used by the Website widget so users can paste embed codes (YouTube, maps,
+ * etc.). Quick Website shortcuts never accept HTML.
+ */
+export function looksLikeHtml(input: string): boolean {
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  return /<[a-z!/][^>]*>/i.test(trimmed);
+}

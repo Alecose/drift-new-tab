@@ -49,6 +49,7 @@ const CONFIG_KEYS: (keyof WidgetConfig)[] = [
   "symbol",
   "coin",
   "url",
+  "html",
   "title",
   "text",
   "city",
