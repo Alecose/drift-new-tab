@@ -22,15 +22,16 @@ export type WeatherMood =
 const photo = (id: string) => photoById(id)?.url ?? randomBackground();
 
 const MOOD_PHOTOS: Record<WeatherMood, string> = {
-  "clear-day": photo("nature-20"), // Peyto Lake, bright day
-  "clear-night": photo("space-16"), // beneath the Milky Way
-  "cloudy-day": photo("nature-21"), // receding fog over a lake
-  "cloudy-night": photo("space-21"), // starry night sky
-  fog: photo("nature-15"), // sunrise haze over Lake Sylvester
-  rain: photo("nature-10"), // overcast alpine lake
-  snow: photo("nature-19"), // snowy Himalayan valley
-  storm: photo("nature-05"), // dramatic rock formations
+  "clear-day": photo("nature-17"), // bright lake and mountain
+  "clear-night": photo("space-28"), // beneath the Milky Way
+  "cloudy-day": photo("nature-23"), // overcast autumn mountains
+  "cloudy-night": photo("space-22"), // night sky over oaks
+  fog: photo("nature-14"), // sunrise haze over Lake Sylvester
+  rain: photo("nature-21"), // waterfalls at dusk
+  snow: photo("nature-03"), // snowy alpine resort
+  storm: photo("space-18"), // aurora storm over Earth
 };
+
 
 
 /** Maps an Open-Meteo WMO weather code plus day/night to a background mood. */
