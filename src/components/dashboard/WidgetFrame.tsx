@@ -244,12 +244,12 @@ export function WidgetFrame({
             type="button"
             aria-label="Move widget"
             onPointerDown={startDrag}
-            className="glass-surface absolute -top-3 left-1 z-30 flex cursor-grab touch-none items-center justify-center rounded-full p-1.5 text-on-media opacity-0 transition-all duration-200 hover:scale-110 active:cursor-grabbing group-hover:opacity-100"
+            className="glass-surface pointer-events-none absolute -top-3 left-1 z-30 flex cursor-grab touch-none items-center justify-center rounded-full p-1.5 text-on-media opacity-0 transition-all duration-200 hover:scale-110 focus:pointer-events-auto focus:opacity-100 active:cursor-grabbing group-hover:pointer-events-auto group-hover:opacity-100"
           >
             <GripVertical className="size-3.5" />
           </button>
           {/* z-30 keeps these controls above the resize handles they overlap */}
-          <div className="pointer-events-auto absolute -top-3 right-1 z-30 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <div className="pointer-events-none absolute -top-3 right-1 z-30 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100">
             {onConfigure && (
               <button
                 type="button"
@@ -313,8 +313,8 @@ function Handle({
   onStart: (e: ReactPointerEvent, dir: HandleDir) => void;
 }) {
   return (
-    <div
-      role="button"
+    <button
+      type="button"
       aria-label={`Resize widget ${dir}`}
       tabIndex={-1}
       onPointerDown={(e) => onStart(e, dir)}
@@ -336,8 +336,8 @@ function Corner({
   onStart: (e: ReactPointerEvent, dir: HandleDir) => void;
 }) {
   return (
-    <div
-      role="button"
+    <button
+      type="button"
       aria-label={`Resize widget ${dir}`}
       tabIndex={-1}
       onPointerDown={(e) => onStart(e, dir)}
