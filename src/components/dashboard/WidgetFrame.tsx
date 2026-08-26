@@ -154,24 +154,29 @@ export function WidgetFrame({
       const up = () => {
         if (frame) cancelAnimationFrame(frame);
         clearGuides();
-        setActive(null);
         setSnappingActive(false);
-        el.style.left = "";
-        el.style.top = "";
-        el.style.width = "";
-        el.style.height = "";
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
         if (started && hasValidRect(latest)) {
+          // Keep the painted inline geometry; the effect above clears it once
+          // React has rendered the committed values.
+          paint();
           onChange({
             x: latest.x / vw,
             y: latest.y / vh,
             w: Math.round(latest.w),
             h: Math.round(latest.h),
           });
+        } else {
+          el.style.left = "";
+          el.style.top = "";
+          el.style.width = "";
+          el.style.height = "";
         }
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", up);
-        window.removeEventListener("pointercancel", up);
+        setActive(null);
       };
+
 
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
