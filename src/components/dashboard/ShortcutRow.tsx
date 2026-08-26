@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FolderMinus, FolderPlus, MoveRight, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Shortcut, ShortcutGroup } from "@/lib/dashboard-types";
-import { faviconFor, hostOf, labelFor, normalizeUrl } from "@/lib/site-utils";
+import { faviconFor, hostOf, labelFor, looksLikeHtml, normalizeUrl } from "@/lib/site-utils";
 import {
   Dialog,
   DialogContent,
