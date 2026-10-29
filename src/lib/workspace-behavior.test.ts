@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import { launchWorkspace, type WorkspaceTabs } from "./workspace-launch";
 import { DEFAULT_WORKSPACE_SETTINGS, sanitizeWorkspaceSettings } from "./workspace-settings";
