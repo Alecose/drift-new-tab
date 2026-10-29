@@ -10,3 +10,6 @@
 <!-- LOVABLE:END -->
 
 - Keep the privacy policy as a public, server-rendered `/privacy` content route independent of DashboardApp, so reading it never initializes dashboard storage or widget network requests.
+- Workspace launches use a pure URL planner and injected tab operations, with a dashboard-local confirmation/toast UI, so the website never opens popup floods and tests can verify failures without Chrome.
+- Use the MV3 `tabs` permission only to compare current-window URL metadata locally; do not expand host permissions for HTTP network access or retain/transmit tab metadata.
+- Keep workspace launch preferences in a sanitized nested settings object and preserve group flags in versioned migration/share allow-lists, so legacy configurations remain lossless.

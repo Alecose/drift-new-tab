@@ -108,6 +108,20 @@ export function ControlDock({
   const blocks = useMemo(
     () => ({
       // ---------- General ----------
+      workspaces: (
+        <Block key="workspaces" title="Workspace launching" keywords="general workspace launching group shortcuts tabs skip already open websites close drift delay milliseconds confirm confirmation threshold" match={match}>
+          <ToggleRow label="Skip already-open websites" checked={settings.workspaceLaunching.skipAlreadyOpen} onChange={(v) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, skipAlreadyOpen: v } })} />
+          <ToggleRow label="Close Drift after launching" checked={settings.workspaceLaunching.closeAfterLaunching} onChange={(v) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, closeAfterLaunching: v } })} />
+          <div className="space-y-1.5">
+            <Label htmlFor="workspace-delay">Delay between tabs (ms)</Label>
+            <Input id="workspace-delay" type="number" min={0} max={60000} step={100} value={settings.workspaceLaunching.delayMs} onChange={(e) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, delayMs: e.currentTarget.valueAsNumber } })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="workspace-threshold">Confirm at this many tabs</Label>
+            <Input id="workspace-threshold" type="number" min={2} max={10000} step={1} value={settings.workspaceLaunching.confirmThreshold} onChange={(e) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, confirmThreshold: e.currentTarget.valueAsNumber } })} />
+          </div>
+        </Block>
+      ),
       searchEngine: (
         <Block
           key="searchEngine"
@@ -449,7 +463,7 @@ export function ControlDock({
   );
 
   const sections: Record<CategoryId, { common: React.ReactNode[]; advanced: React.ReactNode[] }> = {
-    general: { common: [blocks.searchEngine, blocks.visibility], advanced: [blocks.units] },
+    general: { common: [blocks.searchEngine, blocks.visibility, blocks.workspaces], advanced: [blocks.units] },
     layout: { common: [blocks.align], advanced: [blocks.snap] },
     appearance: {
       common: [blocks.background, blocks.readability],

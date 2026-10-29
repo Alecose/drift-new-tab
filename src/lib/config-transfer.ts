@@ -42,6 +42,7 @@ const SETTING_KEYS: (keyof DashboardSettings)[] = [
   "snapToGrid",
   "gridSize",
   "theme",
+  "workspaceLaunching",
 ];
 
 /** Widget config keys that are safe and meaningful to transfer. */
@@ -90,7 +91,7 @@ export function buildTransferPayload(state: DashboardState): DashboardState {
       url: s.url,
       groupId: s.groupId ?? null,
     })),
-    groups: (state.groups ?? []).map((g): ShortcutGroup => ({ id: g.id, name: g.name })),
+    groups: (state.groups ?? []).map((g): ShortcutGroup => ({ id: g.id, name: g.name, isWorkspace: g.isWorkspace === true })),
     widgets: (state.widgets ?? []).map(
       (w): Widget => ({
         id: w.id,

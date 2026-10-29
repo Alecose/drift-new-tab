@@ -3,6 +3,7 @@ import { readRaw, removeRaw, subscribeRaw, writeRaw } from "./storage";
 import { encodeConfig } from "./config-transfer";
 import { clampNumber, finiteNumber, MIN_H, MIN_W, nextZ } from "./layout-utils";
 import { sanitizeOverride, sanitizeTheme } from "./theme";
+import { sanitizeWorkspaceSettings } from "./workspace-settings";
 import {
   STORAGE_KEY,
   STATE_VERSION,
@@ -19,7 +20,7 @@ import {
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 /** Normalizes any previously persisted shape into the current one. */
-function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
+export function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
   const base = defaultState();
   if (!parsed || typeof parsed !== "object") return base;
 
@@ -60,13 +61,14 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     settings: {
       ...base.settings,
       ...rawSettings,
+      workspaceLaunching: sanitizeWorkspaceSettings(rawSettings.workspaceLaunching),
       snapToGrid: rawSettings.snapToGrid === false ? false : Boolean(rawSettings.snapToGrid ?? base.settings.snapToGrid),
       gridSize: Math.round(clampNumber(finiteNumber(rawSettings.gridSize, base.settings.gridSize), 5, 40)),
       // v3 and earlier had no colour theme; unknown/invalid values fall back.
       theme: sanitizeTheme(rawSettings.theme ?? base.settings.theme),
     },
     shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
-    groups: Array.isArray(parsed.groups) ? parsed.groups : base.groups,
+    groups: Array.isArray(parsed.groups) ? parsed.groups.map((g) => ({ ...g, isWorkspace: g.isWorkspace === true })) : base.groups,
     widgets,
   };
 }
@@ -159,7 +161,7 @@ export function useDashboard() {
 
 
   const updateSettings = useCallback((patch: Partial<DashboardSettings>) => {
-    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch, workspaceLaunching: sanitizeWorkspaceSettings(patch.workspaceLaunching ?? s.settings.workspaceLaunching) } }));
   }, []);
 
   const addWidget = useCallback((type: WidgetType) => {
@@ -226,15 +228,19 @@ export function useDashboard() {
     const id = uid();
     setState((s) => ({
       ...s,
-      groups: [...s.groups, { id, name }],
+      groups: [...s.groups, { id, name, isWorkspace: false }],
       shortcuts: s.shortcuts.map((x) => (memberIds.includes(x.id) ? { ...x, groupId: id } : x)),
     }));
     return id;
   }, []);
 
-  const renameGroup = useCallback((id: string, name: string) => {
-    setState((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, name } : g)) }));
+  const renameGroup = useCallback((id: string, name: string, isWorkspace: boolean) => {
+    setState((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, name, isWorkspace } : g)) }));
   }, []);
+
+  // Await durable storage before a workspace closes this tab; pagehide alone
+  // cannot guarantee completion of asynchronous Chrome storage writes.
+  const flushStorage = useCallback(() => writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION })), [state]);
 
   const removeGroup = useCallback((id: string) => {
     setState((s) => ({
@@ -307,6 +313,7 @@ export function useDashboard() {
     state,
     hydrated,
     saveStatus,
+    flushStorage,
     exportCode,
     applyImport,
 
