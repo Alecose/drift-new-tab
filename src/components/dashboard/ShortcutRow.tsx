@@ -81,6 +81,7 @@ export function ShortcutRow({
   const membersOf = (id: string) => shortcuts.filter((s) => s.groupId === id);
 
   const clearDrag = () => {
+    if (suppressClickUntil.current === Infinity) suppressClickUntil.current = Date.now() + 350;
     setDragId(null);
     setOverGroup(null);
     setInsert(null);

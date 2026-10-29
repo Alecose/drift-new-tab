@@ -15,6 +15,7 @@ import { nextZ, toRect } from "@/lib/layout-utils";
 import { useDashboard } from "@/lib/use-dashboard";
 import { mergeTheme, rgba, sanitizeTheme, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useWorkspaceLauncher } from "@/components/dashboard/WorkspaceLauncher";
 
 export function DashboardApp() {
   const {
@@ -34,10 +35,12 @@ export function DashboardApp() {
     reset,
     exportCode,
     applyImport,
+    flushStorage,
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
   const { settings, shortcuts, groups, widgets } = state;
+  const workspace = useWorkspaceLauncher(settings.workspaceLaunching, flushStorage);
 
   const [rotatingBg, setRotatingBg] = useState<string | null>(null);
   /**
@@ -147,6 +150,7 @@ export function DashboardApp() {
             onRemove={removeShortcut}
             onAddGroup={addGroup}
             onRenameGroup={renameGroup}
+            onLaunchWorkspace={workspace.launch}
             onRemoveGroup={removeGroup}
             onPlaceShortcut={placeShortcut}
           />
@@ -252,6 +256,7 @@ export function DashboardApp() {
               : `stock:${(w.config.symbol ?? "").toLowerCase()}`,
           )}
       />
+      {workspace.ui}
 
     </main>
   );
