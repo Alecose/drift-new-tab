@@ -265,20 +265,17 @@ export function useDashboard() {
 
   // Await durable storage before a workspace closes this tab; pagehide alone
   // cannot guarantee completion of asynchronous Chrome storage writes.
-  const flushStorage = useCallback(
-    async () => {
-      // A launch may take seconds; flush the newest edits, not the snapshot
-      // captured when the workspace was clicked.
-      let payload: string;
-      let ok: boolean;
-      do {
-        payload = latestPayload.current;
-        ok = await persist(payload);
-      } while (ok && payload !== latestPayload.current);
-      return ok;
-    },
-    [persist],
-  );
+  const flushStorage = useCallback(async () => {
+    // A launch may take seconds; flush the newest edits, not the snapshot
+    // captured when the workspace was clicked.
+    let payload: string;
+    let ok: boolean;
+    do {
+      payload = latestPayload.current;
+      ok = await persist(payload);
+    } while (ok && payload !== latestPayload.current);
+    return ok;
+  }, [persist]);
 
   const removeGroup = useCallback((id: string) => {
     setState((s) => ({

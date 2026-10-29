@@ -207,7 +207,9 @@ describe("workspace persistence compatibility", () => {
     if (!decoded.ok) return;
     const migrated = migrateState(decoded.payload);
     expect(migrated.groups).toEqual(state.groups);
-    expect(migrated.shortcuts).toEqual(state.shortcuts.map((s) => ({ ...s, groupId: s.groupId ?? null })));
+    expect(migrated.shortcuts).toEqual(
+      state.shortcuts.map((s) => ({ ...s, groupId: s.groupId ?? null })),
+    );
     expect(migrated.settings.workspaceLaunching).toEqual(state.settings.workspaceLaunching);
   });
   test("numeric preferences enforce valid delay and minimum confirmation 2", () => {
