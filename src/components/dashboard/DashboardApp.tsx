@@ -225,7 +225,8 @@ export function DashboardApp() {
 
       {editing && !stacked && (
         <p className="fixed bottom-8 left-1/2 z-30 -translate-x-1/2 text-[0.78rem] text-on-media-muted text-shadow-media">
-          Use the move handle to drag · resize from handles{settings.snapToGrid ? " · hold Shift to snap" : ""} · hover a widget for options
+          Use the move handle to drag · resize from handles
+          {settings.snapToGrid ? " · hold Shift to snap" : ""} · hover a widget for options
         </p>
       )}
 
@@ -257,7 +258,6 @@ export function DashboardApp() {
           )}
       />
       {workspace.ui}
-
     </main>
   );
 }

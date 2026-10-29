@@ -151,7 +151,9 @@ export function ShortcutRow({
         return (
           <div
             key={g.id}
-            onPointerDown={() => { if (!dragId) suppressClickUntil.current = 0; }}
+            onPointerDown={() => {
+              if (!dragId) suppressClickUntil.current = 0;
+            }}
             onDragOver={(e) => {
               if (!dragId) return;
               e.preventDefault();
@@ -173,17 +175,28 @@ export function ShortcutRow({
               overGroup === g.id && dragId && "scale-110",
             )}
           >
-            <Popover open={openGroup === g.id} onOpenChange={(v) => {
-              if (dragId || Date.now() < suppressClickUntil.current) return;
-              if (!g.isWorkspace || !v) setOpenGroup(v ? g.id : null);
-            }}>
+            <Popover
+              open={openGroup === g.id}
+              onOpenChange={(v) => {
+                if (dragId || Date.now() < suppressClickUntil.current) return;
+                if (!g.isWorkspace || !v) setOpenGroup(v ? g.id : null);
+              }}
+            >
               <PopoverTrigger asChild>
-                <Button variant="ghost"
+                <Button
+                  variant="ghost"
                   type="button"
                   aria-label={g.isWorkspace ? `Launch ${g.name} workspace` : `Open ${g.name} group`}
                   onClick={(e) => {
-                    if (dragId || Date.now() < suppressClickUntil.current) { e.preventDefault(); return; }
-                    if (g.isWorkspace) { e.preventDefault(); setOpenGroup(null); onLaunchWorkspace(members.map((m) => m.url)); }
+                    if (dragId || Date.now() < suppressClickUntil.current) {
+                      e.preventDefault();
+                      return;
+                    }
+                    if (g.isWorkspace) {
+                      e.preventDefault();
+                      setOpenGroup(null);
+                      onLaunchWorkspace(members.map((m) => m.url));
+                    }
                   }}
                   className={cn(
                     "glass-surface grid size-14 grid-cols-2 place-items-center gap-0.5 rounded-full p-2 transition-all duration-300 hover:-translate-y-1",
@@ -238,7 +251,8 @@ export function ShortcutRow({
                         e.preventDefault();
                         e.dataTransfer.dropEffect = "move";
                         const side = sideFor(e);
-                        if (insert?.id !== m.id || insert.side !== side) setInsert({ id: m.id, side });
+                        if (insert?.id !== m.id || insert.side !== side)
+                          setInsert({ id: m.id, side });
                       }}
                       onDragLeave={() => setInsert((v) => (v?.id === m.id ? null : v))}
                       onDrop={(e) => {
@@ -347,8 +361,25 @@ export function ShortcutRow({
                 )}
               </PopoverContent>
             </Popover>
-            {g.isWorkspace && <span title="Workspace" className="pointer-events-none absolute bottom-6 right-0 flex size-5 items-center justify-center rounded-full bg-panel text-panel-foreground"><Layers className="size-3" /></span>}
-            <Button variant="ghost" size="icon" aria-label={`Edit ${g.name} group`} title="Edit group" className="absolute -right-2 -top-2 size-6 rounded-full bg-panel p-1 text-panel-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" onClick={(e) => { e.stopPropagation(); editGroup(g); }}>
+            {g.isWorkspace && (
+              <span
+                title="Workspace"
+                className="pointer-events-none absolute bottom-6 right-0 flex size-5 items-center justify-center rounded-full bg-panel text-panel-foreground"
+              >
+                <Layers className="size-3" />
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Edit ${g.name} group`}
+              title="Edit group"
+              className="absolute -right-2 -top-2 size-6 rounded-full bg-panel p-1 text-panel-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              onClick={(e) => {
+                e.stopPropagation();
+                editGroup(g);
+              }}
+            >
               <Pencil className="size-3.5" />
             </Button>
             <span className={tileLabel}>{g.name}</span>
@@ -553,7 +584,11 @@ export function ShortcutRow({
           </div>
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="grp-workspace">Use as workspace</Label>
-            <Switch id="grp-workspace" checked={groupWorkspace} onCheckedChange={setGroupWorkspace} />
+            <Switch
+              id="grp-workspace"
+              checked={groupWorkspace}
+              onCheckedChange={setGroupWorkspace}
+            />
           </div>
           <DialogFooter>
             <Button

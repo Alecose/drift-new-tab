@@ -41,16 +41,31 @@ export function planWorkspaceLaunch(
 }
 
 export interface WorkspaceTabs {
-  query: (query: { currentWindow: true }) => Promise<Array<{ id?: number; windowId?: number; url?: string; pendingUrl?: string }>>;
+  query: (query: {
+    currentWindow: true;
+  }) => Promise<Array<{ id?: number; windowId?: number; url?: string; pendingUrl?: string }>>;
   getCurrent: () => Promise<{ id?: number; windowId: number } | undefined>;
-  create: (properties: { url: string; windowId: number; active: false }) => Promise<{ id?: number }>;
+  create: (properties: {
+    url: string;
+    windowId: number;
+    active: false;
+  }) => Promise<{ id?: number }>;
   remove: (id: number) => Promise<void>;
 }
 
 export function workspaceTabs(): WorkspaceTabs | null {
-  const chrome = (globalThis as unknown as { chrome?: { runtime?: { id?: string }; tabs?: WorkspaceTabs } }).chrome;
+  const chrome = (
+    globalThis as unknown as { chrome?: { runtime?: { id?: string }; tabs?: WorkspaceTabs } }
+  ).chrome;
   const tabs = chrome?.tabs;
-  return chrome?.runtime?.id && tabs && typeof tabs.query === "function" && typeof tabs.getCurrent === "function" && typeof tabs.create === "function" && typeof tabs.remove === "function" ? tabs : null;
+  return chrome?.runtime?.id &&
+    tabs &&
+    typeof tabs.query === "function" &&
+    typeof tabs.getCurrent === "function" &&
+    typeof tabs.create === "function" &&
+    typeof tabs.remove === "function"
+    ? tabs
+    : null;
 }
 
 export interface LaunchDependencies {
@@ -60,10 +75,19 @@ export interface LaunchDependencies {
   wait?: (ms: number) => Promise<void>;
 }
 
-export type LaunchResult = { status: "unsupported" | "empty" | "cancelled" | "complete" | "error"; opened: number; failed: number; closed: boolean };
+export type LaunchResult = {
+  status: "unsupported" | "empty" | "cancelled" | "complete" | "error";
+  opened: number;
+  failed: number;
+  closed: boolean;
+};
 
 /** All side effects are injected, making failures and closure independently testable. */
-export async function launchWorkspace(memberUrls: string[], settings: WorkspaceSettings, deps: LaunchDependencies): Promise<LaunchResult> {
+export async function launchWorkspace(
+  memberUrls: string[],
+  settings: WorkspaceSettings,
+  deps: LaunchDependencies,
+): Promise<LaunchResult> {
   const result: LaunchResult = { status: "error", opened: 0, failed: 0, closed: false };
   const tabs = deps.tabs;
   if (!tabs) return { ...result, status: "unsupported" };
@@ -71,10 +95,16 @@ export async function launchWorkspace(memberUrls: string[], settings: WorkspaceS
     const current = await tabs.getCurrent();
     if (!current || current.id === undefined) return result;
     const openTabs = settings.skipAlreadyOpen ? await tabs.query({ currentWindow: true }) : [];
-    const plan = planWorkspaceLaunch(memberUrls, openTabs.flatMap((tab) => [tab.url ?? "", tab.pendingUrl ?? ""]), settings);
+    const plan = planWorkspaceLaunch(
+      memberUrls,
+      openTabs.flatMap((tab) => [tab.url ?? "", tab.pendingUrl ?? ""]),
+      settings,
+    );
     if (!plan.urls.length) return { ...result, status: "empty" };
-    if (plan.requiresConfirmation && !(await deps.confirm(plan.urls.length))) return { ...result, status: "cancelled" };
-    const wait = deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    if (plan.requiresConfirmation && !(await deps.confirm(plan.urls.length)))
+      return { ...result, status: "cancelled" };
+    const wait =
+      deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     for (const [index, url] of plan.urls.entries()) {
       if (index > 0 && settings.delayMs > 0) await wait(settings.delayMs);
       try {
@@ -86,11 +116,13 @@ export async function launchWorkspace(memberUrls: string[], settings: WorkspaceS
       }
     }
     result.status = "complete";
-    if (result.opened > 0 && settings.closeAfterLaunching && await deps.beforeClose()) {
+    if (result.opened > 0 && settings.closeAfterLaunching && (await deps.beforeClose())) {
       try {
         await tabs.remove(current.id);
         result.closed = true;
-      } catch { /* Keep Drift open if removal fails. */ }
+      } catch {
+        /* Keep Drift open if removal fails. */
+      }
     }
     return result;
   } catch {

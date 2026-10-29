@@ -24,8 +24,7 @@ export function migrateState(parsed: Partial<DashboardState> | null): DashboardS
   const base = defaultState();
   if (!parsed || typeof parsed !== "object") return base;
 
-  const legacyUnit =
-    parsed.settings?.tempUnit === "fahrenheit" ? "fahrenheit" : "celsius";
+  const legacyUnit = parsed.settings?.tempUnit === "fahrenheit" ? "fahrenheit" : "celsius";
   const seen = new Set<string>();
   const rawWidgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).filter(
     (w): w is Widget => !!w && typeof w === "object",
@@ -62,13 +61,20 @@ export function migrateState(parsed: Partial<DashboardState> | null): DashboardS
       ...base.settings,
       ...rawSettings,
       workspaceLaunching: sanitizeWorkspaceSettings(rawSettings.workspaceLaunching),
-      snapToGrid: rawSettings.snapToGrid === false ? false : Boolean(rawSettings.snapToGrid ?? base.settings.snapToGrid),
-      gridSize: Math.round(clampNumber(finiteNumber(rawSettings.gridSize, base.settings.gridSize), 5, 40)),
+      snapToGrid:
+        rawSettings.snapToGrid === false
+          ? false
+          : Boolean(rawSettings.snapToGrid ?? base.settings.snapToGrid),
+      gridSize: Math.round(
+        clampNumber(finiteNumber(rawSettings.gridSize, base.settings.gridSize), 5, 40),
+      ),
       // v3 and earlier had no colour theme; unknown/invalid values fall back.
       theme: sanitizeTheme(rawSettings.theme ?? base.settings.theme),
     },
     shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
-    groups: Array.isArray(parsed.groups) ? parsed.groups.map((g) => ({ ...g, isWorkspace: g.isWorkspace === true })) : base.groups,
+    groups: Array.isArray(parsed.groups)
+      ? parsed.groups.map((g) => ({ ...g, isWorkspace: g.isWorkspace === true }))
+      : base.groups,
     widgets,
   };
 }
@@ -144,7 +150,6 @@ export function useDashboard() {
     });
   }, [hydrated]);
 
-
   // Last-chance flush so text typed right before closing the tab is kept.
   useEffect(() => {
     if (!hydrated) return;
@@ -159,9 +164,17 @@ export function useDashboard() {
     };
   }, [state, hydrated]);
 
-
   const updateSettings = useCallback((patch: Partial<DashboardSettings>) => {
-    setState((s) => ({ ...s, settings: { ...s.settings, ...patch, workspaceLaunching: sanitizeWorkspaceSettings(patch.workspaceLaunching ?? s.settings.workspaceLaunching) } }));
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        ...patch,
+        workspaceLaunching: sanitizeWorkspaceSettings(
+          patch.workspaceLaunching ?? s.settings.workspaceLaunching,
+        ),
+      },
+    }));
   }, []);
 
   const addWidget = useCallback((type: WidgetType) => {
@@ -235,12 +248,18 @@ export function useDashboard() {
   }, []);
 
   const renameGroup = useCallback((id: string, name: string, isWorkspace: boolean) => {
-    setState((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, name, isWorkspace } : g)) }));
+    setState((s) => ({
+      ...s,
+      groups: s.groups.map((g) => (g.id === id ? { ...g, name, isWorkspace } : g)),
+    }));
   }, []);
 
   // Await durable storage before a workspace closes this tab; pagehide alone
   // cannot guarantee completion of asynchronous Chrome storage writes.
-  const flushStorage = useCallback(() => writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION })), [state]);
+  const flushStorage = useCallback(
+    () => writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION })),
+    [state],
+  );
 
   const removeGroup = useCallback((id: string) => {
     setState((s) => ({
@@ -286,7 +305,6 @@ export function useDashboard() {
     [],
   );
 
-
   const removeShortcut = useCallback((id: string) => {
     setState((s) => ({ ...s, shortcuts: s.shortcuts.filter((x) => x.id !== id) }));
   }, []);
@@ -316,7 +334,6 @@ export function useDashboard() {
     flushStorage,
     exportCode,
     applyImport,
-
 
     updateSettings,
     addWidget,

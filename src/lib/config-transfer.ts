@@ -91,21 +91,23 @@ export function buildTransferPayload(state: DashboardState): DashboardState {
       url: s.url,
       groupId: s.groupId ?? null,
     })),
-    groups: (state.groups ?? []).map((g): ShortcutGroup => ({ id: g.id, name: g.name, isWorkspace: g.isWorkspace === true })),
-    widgets: (state.widgets ?? []).map(
-      (w): Widget => ({
-        id: w.id,
-        type: w.type,
-        x: w.x,
-        y: w.y,
-        w: w.w,
-        h: w.h,
-        z: w.z ?? 1,
-        glass: !!w.glass,
-        theme: w.theme ?? null,
-        config: pick(w.config, CONFIG_KEYS) as WidgetConfig,
-      }),
-    ),
+    groups: (state.groups ?? []).map((g): ShortcutGroup => ({
+      id: g.id,
+      name: g.name,
+      isWorkspace: g.isWorkspace === true,
+    })),
+    widgets: (state.widgets ?? []).map((w): Widget => ({
+      id: w.id,
+      type: w.type,
+      x: w.x,
+      y: w.y,
+      w: w.w,
+      h: w.h,
+      z: w.z ?? 1,
+      glass: !!w.glass,
+      theme: w.theme ?? null,
+      config: pick(w.config, CONFIG_KEYS) as WidgetConfig,
+    })),
   };
 }
 
@@ -140,7 +142,12 @@ function crc32(bytes: Uint8Array): number {
 
 function crcToken(bytes: Uint8Array): string {
   const value = crc32(bytes);
-  const out = new Uint8Array([value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255]);
+  const out = new Uint8Array([
+    value >>> 24,
+    (value >>> 16) & 255,
+    (value >>> 8) & 255,
+    value & 255,
+  ]);
   return toBase64Url(out);
 }
 
@@ -199,8 +206,7 @@ export interface TransferSummary {
 }
 
 export type DecodeResult =
-  | { ok: true; payload: DashboardState; summary: TransferSummary }
-  | { ok: false; error: string };
+  { ok: true; payload: DashboardState; summary: TransferSummary } | { ok: false; error: string };
 
 function summarize(payload: DashboardState, formatVersion: string): TransferSummary {
   const counts = new Map<WidgetType, number>();

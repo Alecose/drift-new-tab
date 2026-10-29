@@ -3,14 +3,7 @@ import { DEFAULT_WORKSPACE_SETTINGS, type WorkspaceSettings } from "./workspace-
 import { DEFAULT_THEME, type ThemeOverride, type ThemeTokens } from "./theme";
 
 export type WidgetType =
-  | "stock"
-  | "crypto"
-  | "embed"
-  | "rss"
-  | "clock"
-  | "weather"
-  | "notes"
-  | "draw";
+  "stock" | "crypto" | "embed" | "rss" | "clock" | "weather" | "notes" | "draw";
 
 export interface WidgetConfig {
   symbol?: string;

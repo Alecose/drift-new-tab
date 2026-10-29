@@ -20,7 +20,9 @@ function mockTabs(open: string[] = [], fail: string[] = []) {
       created.push(properties);
       return { id: created.length + 100 };
     },
-    remove: async (id) => { removed.push(id); },
+    remove: async (id) => {
+      removed.push(id);
+    },
   };
   return { tabs, created, removed };
 }
@@ -29,7 +31,18 @@ describe("workspace launch lifecycle", () => {
   test("cancelled confirmation opens nothing and keeps Drift", async () => {
     const mock = mockTabs();
     let count = 0;
-    const result = await launchWorkspace(Array.from({ length: 10 }, (_, i) => `https://s${i}.com`), DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async (n) => { count = n; return false; }, beforeClose: async () => true });
+    const result = await launchWorkspace(
+      Array.from({ length: 10 }, (_, i) => `https://s${i}.com`),
+      DEFAULT_WORKSPACE_SETTINGS,
+      {
+        tabs: mock.tabs,
+        confirm: async (n) => {
+          count = n;
+          return false;
+        },
+        beforeClose: async () => true,
+      },
+    );
     expect(count).toBe(10);
     expect(result.status).toBe("cancelled");
     expect(mock.created).toHaveLength(0);
@@ -37,57 +50,114 @@ describe("workspace launch lifecycle", () => {
   });
   test("empty workspace keeps Drift", async () => {
     const mock = mockTabs();
-    const result = await launchWorkspace([], DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async () => { throw new Error("unexpected confirmation"); }, beforeClose: async () => true });
+    const result = await launchWorkspace([], DEFAULT_WORKSPACE_SETTINGS, {
+      tabs: mock.tabs,
+      confirm: async () => {
+        throw new Error("unexpected confirmation");
+      },
+      beforeClose: async () => true,
+    });
     expect(result.status).toBe("empty");
     expect(mock.removed).toHaveLength(0);
   });
   test("all skipped keeps Drift open", async () => {
     const mock = mockTabs(["https://a.com/"]);
-    const result = await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true });
+    const result = await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, {
+      tabs: mock.tabs,
+      confirm: async () => true,
+      beforeClose: async () => true,
+    });
     expect(result.opened).toBe(0);
     expect(mock.removed).toHaveLength(0);
   });
   test("successful launch opens ordinary tabs in saved order and closes own tab", async () => {
     const mock = mockTabs();
     const waits: number[] = [];
-    const result = await launchWorkspace(["https://b.com", "http://a.com"], DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async () => { throw new Error("unexpected confirmation"); }, beforeClose: async () => true, wait: async (ms) => { waits.push(ms); } });
-    expect(mock.created).toEqual([{ url: "https://b.com/", windowId: 7, active: false }, { url: "http://a.com/", windowId: 7, active: false }]);
+    const result = await launchWorkspace(
+      ["https://b.com", "http://a.com"],
+      DEFAULT_WORKSPACE_SETTINGS,
+      {
+        tabs: mock.tabs,
+        confirm: async () => {
+          throw new Error("unexpected confirmation");
+        },
+        beforeClose: async () => true,
+        wait: async (ms) => {
+          waits.push(ms);
+        },
+      },
+    );
+    expect(mock.created).toEqual([
+      { url: "https://b.com/", windowId: 7, active: false },
+      { url: "http://a.com/", windowId: 7, active: false },
+    ]);
     expect(waits).toEqual([]);
     expect(mock.removed).toEqual([42]);
     expect(result.closed).toBe(true);
   });
   test("close disabled keeps Drift after successful launch", async () => {
     const mock = mockTabs();
-    await launchWorkspace(["https://a.com"], { ...DEFAULT_WORKSPACE_SETTINGS, closeAfterLaunching: false }, { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true });
+    await launchWorkspace(
+      ["https://a.com"],
+      { ...DEFAULT_WORKSPACE_SETTINGS, closeAfterLaunching: false },
+      { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true },
+    );
     expect(mock.created).toHaveLength(1);
     expect(mock.removed).toHaveLength(0);
   });
   test("configured delay applies only between tab attempts", async () => {
     const mock = mockTabs();
     const waits: number[] = [];
-    await launchWorkspace(["https://a.com", "https://b.com", "https://c.com"], { ...DEFAULT_WORKSPACE_SETTINGS, delayMs: 300 }, { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true, wait: async (ms) => { waits.push(ms); } });
+    await launchWorkspace(
+      ["https://a.com", "https://b.com", "https://c.com"],
+      { ...DEFAULT_WORKSPACE_SETTINGS, delayMs: 300 },
+      {
+        tabs: mock.tabs,
+        confirm: async () => true,
+        beforeClose: async () => true,
+        wait: async (ms) => {
+          waits.push(ms);
+        },
+      },
+    );
     expect(waits).toEqual([300, 300]);
   });
   test("one failed URL does not stop remaining members", async () => {
     const mock = mockTabs([], ["https://a.com/"]);
-    const result = await launchWorkspace(["https://a.com", "https://b.com"], DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true });
+    const result = await launchWorkspace(
+      ["https://a.com", "https://b.com"],
+      DEFAULT_WORKSPACE_SETTINGS,
+      { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true },
+    );
     expect(result.failed).toBe(1);
     expect(mock.created.map((tab) => tab.url)).toEqual(["https://b.com/"]);
     expect(result.closed).toBe(true);
   });
   test("all failures never close Drift", async () => {
     const mock = mockTabs([], ["https://a.com/"]);
-    const result = await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => true });
+    const result = await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, {
+      tabs: mock.tabs,
+      confirm: async () => true,
+      beforeClose: async () => true,
+    });
     expect(result.opened).toBe(0);
     expect(mock.removed).toHaveLength(0);
   });
   test("failed durable save prevents closing Drift", async () => {
     const mock = mockTabs();
-    await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, { tabs: mock.tabs, confirm: async () => true, beforeClose: async () => false });
+    await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, {
+      tabs: mock.tabs,
+      confirm: async () => true,
+      beforeClose: async () => false,
+    });
     expect(mock.removed).toHaveLength(0);
   });
   test("website fallback opens no popups", async () => {
-    const result = await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, { tabs: null, confirm: async () => true, beforeClose: async () => true });
+    const result = await launchWorkspace(["https://a.com"], DEFAULT_WORKSPACE_SETTINGS, {
+      tabs: null,
+      confirm: async () => true,
+      beforeClose: async () => true,
+    });
     expect(result.status).toBe("unsupported");
     expect(result.opened).toBe(0);
   });
@@ -95,7 +165,12 @@ describe("workspace launch lifecycle", () => {
 
 describe("workspace persistence compatibility", () => {
   test("exact global defaults and state version", () => {
-    expect(defaultState().settings.workspaceLaunching).toEqual({ skipAlreadyOpen: true, closeAfterLaunching: true, delayMs: 0, confirmThreshold: 10 });
+    expect(defaultState().settings.workspaceLaunching).toEqual({
+      skipAlreadyOpen: true,
+      closeAfterLaunching: true,
+      delayMs: 0,
+      confirmThreshold: 10,
+    });
     expect(STATE_VERSION).toBe(7);
   });
   test("legacy migration preserves every group member and unrelated value", () => {
@@ -117,7 +192,12 @@ describe("workspace persistence compatibility", () => {
     const state = defaultState();
     state.groups = [{ id: "work", name: "Work", isWorkspace: true }];
     state.shortcuts[0].groupId = "work";
-    state.settings.workspaceLaunching = { skipAlreadyOpen: false, closeAfterLaunching: false, delayMs: 250, confirmThreshold: 3 };
+    state.settings.workspaceLaunching = {
+      skipAlreadyOpen: false,
+      closeAfterLaunching: false,
+      delayMs: 250,
+      confirmThreshold: 3,
+    };
     const code = await encodeConfig(state);
     expect(code.startsWith("DRIFT1.")).toBe(true);
     const decoded = await decodeConfig(code);
@@ -129,13 +209,30 @@ describe("workspace persistence compatibility", () => {
     expect(migrated.settings.workspaceLaunching).toEqual(state.settings.workspaceLaunching);
   });
   test("numeric preferences enforce valid delay and minimum confirmation 2", () => {
-    expect(sanitizeWorkspaceSettings({ delayMs: -1, confirmThreshold: 1 })).toEqual({ ...DEFAULT_WORKSPACE_SETTINGS, confirmThreshold: 2 });
-    expect(sanitizeWorkspaceSettings({ delayMs: NaN, confirmThreshold: Infinity })).toEqual(DEFAULT_WORKSPACE_SETTINGS);
+    expect(sanitizeWorkspaceSettings({ delayMs: -1, confirmThreshold: 1 })).toEqual({
+      ...DEFAULT_WORKSPACE_SETTINGS,
+      confirmThreshold: 2,
+    });
+    expect(sanitizeWorkspaceSettings({ delayMs: NaN, confirmThreshold: Infinity })).toEqual(
+      DEFAULT_WORKSPACE_SETTINGS,
+    );
   });
   test("MV3 shared storage round trip preserves workspace configuration", async () => {
     const data: Record<string, unknown> = {};
     const old = Object.getOwnPropertyDescriptor(globalThis, "chrome");
-    Object.defineProperty(globalThis, "chrome", { configurable: true, value: { storage: { local: { get: async () => data, set: async (items: Record<string, unknown>) => { Object.assign(data, items); } } } } });
+    Object.defineProperty(globalThis, "chrome", {
+      configurable: true,
+      value: {
+        storage: {
+          local: {
+            get: async () => data,
+            set: async (items: Record<string, unknown>) => {
+              Object.assign(data, items);
+            },
+          },
+        },
+      },
+    });
     try {
       const state = defaultState();
       state.groups = [{ id: "work", name: "Work", isWorkspace: true }];

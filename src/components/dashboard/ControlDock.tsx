@@ -41,7 +41,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -109,16 +116,67 @@ export function ControlDock({
     () => ({
       // ---------- General ----------
       workspaces: (
-        <Block key="workspaces" title="Workspace launching" keywords="general workspace launching group shortcuts tabs skip already open websites close drift delay milliseconds confirm confirmation threshold" match={match}>
-          <ToggleRow label="Skip already-open websites" checked={settings.workspaceLaunching.skipAlreadyOpen} onChange={(v) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, skipAlreadyOpen: v } })} />
-          <ToggleRow label="Close Drift after launching" checked={settings.workspaceLaunching.closeAfterLaunching} onChange={(v) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, closeAfterLaunching: v } })} />
+        <Block
+          key="workspaces"
+          title="Workspace launching"
+          keywords="general workspace launching group shortcuts tabs skip already open websites close drift delay milliseconds confirm confirmation threshold"
+          match={match}
+        >
+          <ToggleRow
+            label="Skip already-open websites"
+            checked={settings.workspaceLaunching.skipAlreadyOpen}
+            onChange={(v) =>
+              onUpdateSettings({
+                workspaceLaunching: { ...settings.workspaceLaunching, skipAlreadyOpen: v },
+              })
+            }
+          />
+          <ToggleRow
+            label="Close Drift after launching"
+            checked={settings.workspaceLaunching.closeAfterLaunching}
+            onChange={(v) =>
+              onUpdateSettings({
+                workspaceLaunching: { ...settings.workspaceLaunching, closeAfterLaunching: v },
+              })
+            }
+          />
           <div className="space-y-1.5">
             <Label htmlFor="workspace-delay">Delay between tabs (ms)</Label>
-            <Input id="workspace-delay" type="number" min={0} max={60000} step={100} value={settings.workspaceLaunching.delayMs} onChange={(e) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, delayMs: e.currentTarget.valueAsNumber } })} />
+            <Input
+              id="workspace-delay"
+              type="number"
+              min={0}
+              max={60000}
+              step={100}
+              value={settings.workspaceLaunching.delayMs}
+              onChange={(e) =>
+                onUpdateSettings({
+                  workspaceLaunching: {
+                    ...settings.workspaceLaunching,
+                    delayMs: e.currentTarget.valueAsNumber,
+                  },
+                })
+              }
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="workspace-threshold">Confirm at this many tabs</Label>
-            <Input id="workspace-threshold" type="number" min={2} max={10000} step={1} value={settings.workspaceLaunching.confirmThreshold} onChange={(e) => onUpdateSettings({ workspaceLaunching: { ...settings.workspaceLaunching, confirmThreshold: e.currentTarget.valueAsNumber } })} />
+            <Input
+              id="workspace-threshold"
+              type="number"
+              min={2}
+              max={10000}
+              step={1}
+              value={settings.workspaceLaunching.confirmThreshold}
+              onChange={(e) =>
+                onUpdateSettings({
+                  workspaceLaunching: {
+                    ...settings.workspaceLaunching,
+                    confirmThreshold: e.currentTarget.valueAsNumber,
+                  },
+                })
+              }
+            />
           </div>
         </Block>
       ),
@@ -192,7 +250,12 @@ export function ControlDock({
 
       // ---------- Layout ----------
       align: (
-        <Block key="align" title="Vertical position" keywords="layout align top center position" match={match}>
+        <Block
+          key="align"
+          title="Vertical position"
+          keywords="layout align top center position"
+          match={match}
+        >
           <div className="grid grid-cols-2 gap-2">
             {(["top", "center"] as const).map((a) => (
               <Button
@@ -279,8 +342,15 @@ export function ControlDock({
           match={match}
         >
           <div className="flex gap-2">
-            <Input value={bgInput} onChange={(e) => setBgInput(e.target.value)} placeholder="Paste image URL" />
-            <Button variant="secondary" onClick={() => onUpdateSettings({ backgroundUrl: bgInput.trim() || null })}>
+            <Input
+              value={bgInput}
+              onChange={(e) => setBgInput(e.target.value)}
+              placeholder="Paste image URL"
+            />
+            <Button
+              variant="secondary"
+              onClick={() => onUpdateSettings({ backgroundUrl: bgInput.trim() || null })}
+            >
               Set
             </Button>
           </div>
@@ -322,7 +392,9 @@ export function ControlDock({
           <ThemeEditor
             scope="global"
             tokens={sanitizeTheme(settings.theme)}
-            onChange={(patch) => onUpdateSettings({ theme: sanitizeTheme({ ...settings.theme, ...patch }) })}
+            onChange={(patch) =>
+              onUpdateSettings({ theme: sanitizeTheme({ ...settings.theme, ...patch }) })
+            }
           />
         </Block>
       ),
@@ -378,7 +450,11 @@ export function ControlDock({
           keywords="widgets edit layout arrange move resize"
           match={match}
         >
-          <Button variant={editing ? "default" : "secondary"} onClick={onToggleEditing} className="w-full">
+          <Button
+            variant={editing ? "default" : "secondary"}
+            onClick={onToggleEditing}
+            className="w-full"
+          >
             {editing ? "Finish arranging" : "Edit layout"}
           </Button>
         </Block>
@@ -463,7 +539,10 @@ export function ControlDock({
   );
 
   const sections: Record<CategoryId, { common: React.ReactNode[]; advanced: React.ReactNode[] }> = {
-    general: { common: [blocks.searchEngine, blocks.visibility, blocks.workspaces], advanced: [blocks.units] },
+    general: {
+      common: [blocks.searchEngine, blocks.visibility, blocks.workspaces],
+      advanced: [blocks.units],
+    },
     layout: { common: [blocks.align], advanced: [blocks.snap] },
     appearance: {
       common: [blocks.background, blocks.readability],
@@ -486,7 +565,10 @@ export function ControlDock({
             <Plus className="size-[1.1rem]" strokeWidth={1.6} />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60 border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
+        <DropdownMenuContent
+          align="end"
+          className="w-60 border-border/40 bg-panel text-panel-foreground backdrop-blur-xl"
+        >
           <DropdownMenuLabel className="text-panel-foreground/60">Add a widget</DropdownMenuLabel>
           <DropdownMenuSeparator className="bg-panel-foreground/10" />
           {(Object.keys(WIDGET_META) as WidgetType[]).map((type) => {
@@ -514,7 +596,11 @@ export function ControlDock({
           editing && "bg-on-media/85 text-foreground",
         )}
       >
-        {editing ? <Check className="size-[1.1rem]" /> : <Wand2 className="size-[1.05rem]" strokeWidth={1.6} />}
+        {editing ? (
+          <Check className="size-[1.1rem]" />
+        ) : (
+          <Wand2 className="size-[1.05rem]" strokeWidth={1.6} />
+        )}
       </button>
 
       <Sheet>
@@ -595,8 +681,6 @@ function blockVisible(node: React.ReactNode, match: (k: string) => boolean) {
   return match(`${props.title ?? ""} ${props.description ?? ""} ${props.keywords ?? ""}`);
 }
 
-
-
 function CategoryPanel({
   section,
 }: {
@@ -638,16 +722,19 @@ function SearchResults({
     return { label: c.label, nodes };
   }).filter((g) => g.nodes.length > 0);
 
-
   if (groups.length === 0) {
-    return <p className="pt-6 text-[0.8rem] text-panel-foreground/55">No settings match your search.</p>;
+    return (
+      <p className="pt-6 text-[0.8rem] text-panel-foreground/55">No settings match your search.</p>
+    );
   }
 
   return (
     <div className="space-y-7">
       {groups.map((g) => (
         <div key={g.label} className="space-y-5">
-          <p className="text-[0.66rem] uppercase tracking-[0.18em] text-panel-foreground/40">{g.label}</p>
+          <p className="text-[0.66rem] uppercase tracking-[0.18em] text-panel-foreground/40">
+            {g.label}
+          </p>
           {g.nodes}
         </div>
       ))}
@@ -671,7 +758,9 @@ function Block({
   if (!match(`${title} ${description ?? ""} ${keywords}`)) return null;
   return (
     <section className="space-y-3">
-      <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">{title}</Label>
+      <Label className="text-[0.7rem] uppercase tracking-[0.16em] text-panel-foreground/50">
+        {title}
+      </Label>
       {description && (
         <p className="text-[0.72rem] leading-relaxed text-panel-foreground/55">{description}</p>
       )}
