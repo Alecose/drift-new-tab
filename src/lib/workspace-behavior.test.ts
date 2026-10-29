@@ -191,7 +191,9 @@ describe("workspace persistence compatibility", () => {
   test("current DRIFT1 sharing preserves workspace flags and custom settings", async () => {
     const state = defaultState();
     state.groups = [{ id: "work", name: "Work", isWorkspace: true }];
-    state.shortcuts[0].groupId = "work";
+    const first = state.shortcuts[0];
+    if (!first) throw new Error("Expected default shortcut");
+    first.groupId = "work";
     state.settings.workspaceLaunching = {
       skipAlreadyOpen: false,
       closeAfterLaunching: false,
@@ -205,7 +207,7 @@ describe("workspace persistence compatibility", () => {
     if (!decoded.ok) return;
     const migrated = migrateState(decoded.payload);
     expect(migrated.groups).toEqual(state.groups);
-    expect(migrated.shortcuts).toEqual(state.shortcuts);
+    expect(migrated.shortcuts).toEqual(state.shortcuts.map((s) => ({ ...s, groupId: s.groupId ?? null })));
     expect(migrated.settings.workspaceLaunching).toEqual(state.settings.workspaceLaunching);
   });
   test("numeric preferences enforce valid delay and minimum confirmation 2", () => {
