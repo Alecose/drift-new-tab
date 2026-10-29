@@ -46,6 +46,8 @@ export async function readRaw(key: string): Promise<string | null> {
     const legacy = ls?.getItem(key) ?? null;
     if (legacy != null) {
       try {
+        const current = await area.get([key]);
+        if (typeof current[key] === "string") return current[key];
         await area.set({ [key]: legacy });
       } catch {
         /* keep the legacy copy as-is */
@@ -89,10 +91,10 @@ export async function removeRaw(key: string): Promise<void> {
   const g = globalThis as unknown as {
     chrome?: { storage?: { local?: { remove?: (keys: string[]) => Promise<void> } } };
   };
-  const remove = g.chrome?.storage?.local?.remove;
-  if (typeof remove === "function") {
+  const area = g.chrome?.storage?.local;
+  if (area && typeof area.remove === "function") {
     try {
-      await g.chrome!.storage!.local!.remove!([key]);
+      await area.remove([key]);
     } catch {
       /* ignore: the default state is written back right after */
     }

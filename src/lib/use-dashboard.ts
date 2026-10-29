@@ -88,6 +88,14 @@ export function useDashboard() {
   const lastWritten = useRef<string | null>(null);
   /** True while this tab has a local change waiting to be written. */
   const pending = useRef(false);
+  const writeQueue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const latestPayload = useRef(JSON.stringify({ ...state, version: STATE_VERSION }));
+  latestPayload.current = JSON.stringify({ ...state, version: STATE_VERSION });
+  const persist = useCallback((payload: string) => {
+    const write = writeQueue.current.then(() => writeRaw(STORAGE_KEY, payload));
+    writeQueue.current = write;
+    return write;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -119,8 +127,9 @@ export function useDashboard() {
     const payload = JSON.stringify({ ...state, version: STATE_VERSION });
     const t = setTimeout(() => {
       void (async () => {
-        const ok = await writeRaw(STORAGE_KEY, payload);
+        const ok = await persist(payload);
         lastWritten.current = payload;
+        if (payload !== latestPayload.current) return;
         pending.current = false;
         setSaveStatus(ok ? "saved" : "error");
         if (savedTimer.current) clearTimeout(savedTimer.current);
@@ -129,7 +138,7 @@ export function useDashboard() {
     }, 400);
     pending.current = true;
     return () => clearTimeout(t);
-  }, [state, hydrated]);
+  }, [state, hydrated, persist]);
 
   // Several new tabs share one storage area. Without this, an idle tab would
   // later flush its stale snapshot and silently undo edits made in another tab.
@@ -154,7 +163,7 @@ export function useDashboard() {
   useEffect(() => {
     if (!hydrated) return;
     const flush = () => {
-      void writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION }));
+      void persist(latestPayload.current);
     };
     window.addEventListener("pagehide", flush);
     window.addEventListener("beforeunload", flush);
@@ -162,7 +171,7 @@ export function useDashboard() {
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("beforeunload", flush);
     };
-  }, [state, hydrated]);
+  }, [state, hydrated, persist]);
 
   const updateSettings = useCallback((patch: Partial<DashboardSettings>) => {
     setState((s) => ({
@@ -257,8 +266,18 @@ export function useDashboard() {
   // Await durable storage before a workspace closes this tab; pagehide alone
   // cannot guarantee completion of asynchronous Chrome storage writes.
   const flushStorage = useCallback(
-    () => writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION })),
-    [state],
+    async () => {
+      // A launch may take seconds; flush the newest edits, not the snapshot
+      // captured when the workspace was clicked.
+      let payload: string;
+      let ok: boolean;
+      do {
+        payload = latestPayload.current;
+        ok = await persist(payload);
+      } while (ok && payload !== latestPayload.current);
+      return ok;
+    },
+    [persist],
   );
 
   const removeGroup = useCallback((id: string) => {
