@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { FolderMinus, FolderPlus, MoveRight, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { FolderMinus, FolderPlus, MoveRight, Pencil, Plus, Trash2, X, Layers } from "lucide-react";
 import type { Shortcut, ShortcutGroup } from "@/lib/dashboard-types";
 import { faviconFor, hostOf, labelFor, looksLikeHtml, normalizeUrl } from "@/lib/site-utils";
 import {
@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -29,7 +30,8 @@ interface Props {
   onAdd: (label: string, url: string, groupId?: string | null) => void;
   onRemove: (id: string) => void;
   onAddGroup: (name: string, memberIds?: string[]) => string;
-  onRenameGroup: (id: string, name: string) => void;
+  onRenameGroup: (id: string, name: string, isWorkspace: boolean) => void;
+  onLaunchWorkspace: (urls: string[]) => void;
   onRemoveGroup: (id: string) => void;
   /** Moves an item to a group (null = main row) before `beforeId`, or last. */
   onPlaceShortcut: (id: string, groupId: string | null, beforeId?: string | null) => void;
@@ -45,6 +47,7 @@ export function ShortcutRow({
   onRemove,
   onAddGroup,
   onRenameGroup,
+  onLaunchWorkspace,
   onRemoveGroup,
   onPlaceShortcut,
 }: Props) {
@@ -58,11 +61,27 @@ export function ShortcutRow({
   const [mergeId, setMergeId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ShortcutGroup | null>(null);
   const [groupName, setGroupName] = useState("");
+  const [groupWorkspace, setGroupWorkspace] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const suppressClickUntil = useRef(0);
+
+  const editGroup = (group: ShortcutGroup) => {
+    setRenaming(group);
+    setGroupName(group.name);
+    setGroupWorkspace(group.isWorkspace);
+  };
+  const saveGroup = () => {
+    if (!renaming) return;
+    onRenameGroup(renaming.id, groupName.trim() || renaming.name, groupWorkspace);
+    setOpenGroup(renaming.id);
+    setRenaming(null);
+  };
 
   const loose = shortcuts.filter((s) => !s.groupId);
   const membersOf = (id: string) => shortcuts.filter((s) => s.groupId === id);
 
   const clearDrag = () => {
+    if (suppressClickUntil.current === Infinity) suppressClickUntil.current = Date.now() + 350;
     setDragId(null);
     setOverGroup(null);
     setInsert(null);
@@ -92,6 +111,7 @@ export function ShortcutRow({
   };
 
   const startDrag = (e: React.DragEvent<HTMLElement>, id: string) => {
+    suppressClickUntil.current = Infinity;
     setDragId(id);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", id);
@@ -131,6 +151,9 @@ export function ShortcutRow({
         return (
           <div
             key={g.id}
+            onPointerDown={() => {
+              if (!dragId) suppressClickUntil.current = 0;
+            }}
             onDragOver={(e) => {
               if (!dragId) return;
               e.preventDefault();
@@ -141,6 +164,8 @@ export function ShortcutRow({
             onDragLeave={() => setOverGroup((v) => (v === g.id ? null : v))}
             onDrop={(e) => {
               e.preventDefault();
+              e.stopPropagation();
+              suppressClickUntil.current = Date.now() + 350;
               const id = dropId(e);
               if (id) onPlaceShortcut(id, g.id, null);
               clearDrag();
@@ -150,11 +175,29 @@ export function ShortcutRow({
               overGroup === g.id && dragId && "scale-110",
             )}
           >
-            <Popover>
+            <Popover
+              open={openGroup === g.id}
+              onOpenChange={(v) => {
+                if (dragId || Date.now() < suppressClickUntil.current) return;
+                if (!g.isWorkspace || !v) setOpenGroup(v ? g.id : null);
+              }}
+            >
               <PopoverTrigger asChild>
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
-                  aria-label={`Open ${g.name} group`}
+                  aria-label={g.isWorkspace ? `Launch ${g.name} workspace` : `Open ${g.name} group`}
+                  onClick={(e) => {
+                    if (dragId || Date.now() < suppressClickUntil.current) {
+                      e.preventDefault();
+                      return;
+                    }
+                    if (g.isWorkspace) {
+                      e.preventDefault();
+                      setOpenGroup(null);
+                      onLaunchWorkspace(members.map((m) => m.url));
+                    }
+                  }}
                   className={cn(
                     "glass-surface grid size-14 grid-cols-2 place-items-center gap-0.5 rounded-full p-2 transition-all duration-300 hover:-translate-y-1",
                     overGroup === g.id && dragId && "ring-2 ring-on-media/70",
@@ -175,7 +218,7 @@ export function ShortcutRow({
                   {members.length === 0 && (
                     <span className="col-span-2 text-[0.6rem] text-on-media">empty</span>
                   )}
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent
                 align="center"
@@ -184,17 +227,6 @@ export function ShortcutRow({
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium">{g.name}</span>
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label="Rename group"
-                      onClick={() => {
-                        setRenaming(g);
-                        setGroupName(g.name);
-                      }}
-                      className="rounded-md p-1 opacity-60 transition-opacity hover:opacity-100"
-                    >
-                      <Pencil className="size-3.5" />
-                    </button>
                     <button
                       type="button"
                       aria-label={`Delete group ${g.name}`}
@@ -219,7 +251,8 @@ export function ShortcutRow({
                         e.preventDefault();
                         e.dataTransfer.dropEffect = "move";
                         const side = sideFor(e);
-                        if (insert?.id !== m.id || insert.side !== side) setInsert({ id: m.id, side });
+                        if (insert?.id !== m.id || insert.side !== side)
+                          setInsert({ id: m.id, side });
                       }}
                       onDragLeave={() => setInsert((v) => (v?.id === m.id ? null : v))}
                       onDrop={(e) => {
@@ -328,6 +361,27 @@ export function ShortcutRow({
                 )}
               </PopoverContent>
             </Popover>
+            {g.isWorkspace && (
+              <span
+                title="Workspace"
+                className="pointer-events-none absolute bottom-6 right-0 flex size-5 items-center justify-center rounded-full bg-panel text-panel-foreground"
+              >
+                <Layers className="size-3" />
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Edit ${g.name} group`}
+              title="Edit group"
+              className="absolute -right-2 -top-2 size-6 rounded-full bg-panel p-1 text-panel-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              onClick={(e) => {
+                e.stopPropagation();
+                editGroup(g);
+              }}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
             <span className={tileLabel}>{g.name}</span>
           </div>
         );
@@ -362,8 +416,7 @@ export function ShortcutRow({
             if (id && id !== s.id) {
               if (isMergeZone(e)) {
                 const gid = onAddGroup("New group", [id, s.id]);
-                setRenaming({ id: gid, name: "New group" });
-                setGroupName("New group");
+                editGroup({ id: gid, name: "New group", isWorkspace: false });
               } else {
                 onPlaceShortcut(id, null, beforeIdFor(loose, s.id, sideFor(e)));
               }
@@ -417,8 +470,7 @@ export function ShortcutRow({
               <DropdownMenuItem
                 onClick={() => {
                   const id = onAddGroup("New group", [s.id]);
-                  setRenaming({ id, name: "New group" });
-                  setGroupName("New group");
+                  editGroup({ id, name: "New group", isWorkspace: false });
                 }}
               >
                 New group with this site
@@ -512,7 +564,7 @@ export function ShortcutRow({
       <Dialog open={Boolean(renaming)} onOpenChange={(v) => !v && setRenaming(null)}>
         <DialogContent className="border-border/40 bg-panel text-panel-foreground backdrop-blur-xl">
           <DialogHeader>
-            <DialogTitle>Name this group</DialogTitle>
+            <DialogTitle>Edit group</DialogTitle>
             <DialogDescription className="text-panel-foreground/60">
               Groups keep related sites behind one circle.
             </DialogDescription>
@@ -526,20 +578,25 @@ export function ShortcutRow({
               placeholder="Work"
               onKeyDown={(e) => {
                 if (e.key !== "Enter" || !renaming) return;
-                onRenameGroup(renaming.id, groupName.trim() || renaming.name);
-                setRenaming(null);
+                saveGroup();
               }}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="grp-workspace">Use as workspace</Label>
+            <Switch
+              id="grp-workspace"
+              checked={groupWorkspace}
+              onCheckedChange={setGroupWorkspace}
             />
           </div>
           <DialogFooter>
             <Button
               onClick={() => {
-                if (!renaming) return;
-                onRenameGroup(renaming.id, groupName.trim() || renaming.name);
-                setRenaming(null);
+                saveGroup();
               }}
             >
-              Save name
+              Save group
             </Button>
           </DialogFooter>
         </DialogContent>

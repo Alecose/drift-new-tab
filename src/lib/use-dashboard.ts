@@ -3,6 +3,7 @@ import { readRaw, removeRaw, subscribeRaw, writeRaw } from "./storage";
 import { encodeConfig } from "./config-transfer";
 import { clampNumber, finiteNumber, MIN_H, MIN_W, nextZ } from "./layout-utils";
 import { sanitizeOverride, sanitizeTheme } from "./theme";
+import { sanitizeWorkspaceSettings } from "./workspace-settings";
 import {
   STORAGE_KEY,
   STATE_VERSION,
@@ -19,12 +20,11 @@ import {
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 /** Normalizes any previously persisted shape into the current one. */
-function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
+export function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
   const base = defaultState();
   if (!parsed || typeof parsed !== "object") return base;
 
-  const legacyUnit =
-    parsed.settings?.tempUnit === "fahrenheit" ? "fahrenheit" : "celsius";
+  const legacyUnit = parsed.settings?.tempUnit === "fahrenheit" ? "fahrenheit" : "celsius";
   const seen = new Set<string>();
   const rawWidgets = (Array.isArray(parsed.widgets) ? parsed.widgets : base.widgets).filter(
     (w): w is Widget => !!w && typeof w === "object",
@@ -60,13 +60,21 @@ function migrateState(parsed: Partial<DashboardState> | null): DashboardState {
     settings: {
       ...base.settings,
       ...rawSettings,
-      snapToGrid: rawSettings.snapToGrid === false ? false : Boolean(rawSettings.snapToGrid ?? base.settings.snapToGrid),
-      gridSize: Math.round(clampNumber(finiteNumber(rawSettings.gridSize, base.settings.gridSize), 5, 40)),
+      workspaceLaunching: sanitizeWorkspaceSettings(rawSettings.workspaceLaunching),
+      snapToGrid:
+        rawSettings.snapToGrid === false
+          ? false
+          : Boolean(rawSettings.snapToGrid ?? base.settings.snapToGrid),
+      gridSize: Math.round(
+        clampNumber(finiteNumber(rawSettings.gridSize, base.settings.gridSize), 5, 40),
+      ),
       // v3 and earlier had no colour theme; unknown/invalid values fall back.
       theme: sanitizeTheme(rawSettings.theme ?? base.settings.theme),
     },
     shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : base.shortcuts,
-    groups: Array.isArray(parsed.groups) ? parsed.groups : base.groups,
+    groups: Array.isArray(parsed.groups)
+      ? parsed.groups.map((g) => ({ ...g, isWorkspace: g.isWorkspace === true }))
+      : base.groups,
     widgets,
   };
 }
@@ -80,6 +88,14 @@ export function useDashboard() {
   const lastWritten = useRef<string | null>(null);
   /** True while this tab has a local change waiting to be written. */
   const pending = useRef(false);
+  const writeQueue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const latestPayload = useRef(JSON.stringify({ ...state, version: STATE_VERSION }));
+  latestPayload.current = JSON.stringify({ ...state, version: STATE_VERSION });
+  const persist = useCallback((payload: string) => {
+    const write = writeQueue.current.then(() => writeRaw(STORAGE_KEY, payload));
+    writeQueue.current = write;
+    return write;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -111,8 +127,9 @@ export function useDashboard() {
     const payload = JSON.stringify({ ...state, version: STATE_VERSION });
     const t = setTimeout(() => {
       void (async () => {
-        const ok = await writeRaw(STORAGE_KEY, payload);
+        const ok = await persist(payload);
         lastWritten.current = payload;
+        if (payload !== latestPayload.current) return;
         pending.current = false;
         setSaveStatus(ok ? "saved" : "error");
         if (savedTimer.current) clearTimeout(savedTimer.current);
@@ -121,7 +138,7 @@ export function useDashboard() {
     }, 400);
     pending.current = true;
     return () => clearTimeout(t);
-  }, [state, hydrated]);
+  }, [state, hydrated, persist]);
 
   // Several new tabs share one storage area. Without this, an idle tab would
   // later flush its stale snapshot and silently undo edits made in another tab.
@@ -142,12 +159,11 @@ export function useDashboard() {
     });
   }, [hydrated]);
 
-
   // Last-chance flush so text typed right before closing the tab is kept.
   useEffect(() => {
     if (!hydrated) return;
     const flush = () => {
-      void writeRaw(STORAGE_KEY, JSON.stringify({ ...state, version: STATE_VERSION }));
+      void persist(latestPayload.current);
     };
     window.addEventListener("pagehide", flush);
     window.addEventListener("beforeunload", flush);
@@ -155,11 +171,19 @@ export function useDashboard() {
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("beforeunload", flush);
     };
-  }, [state, hydrated]);
-
+  }, [state, hydrated, persist]);
 
   const updateSettings = useCallback((patch: Partial<DashboardSettings>) => {
-    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        ...patch,
+        workspaceLaunching: sanitizeWorkspaceSettings(
+          patch.workspaceLaunching ?? s.settings.workspaceLaunching,
+        ),
+      },
+    }));
   }, []);
 
   const addWidget = useCallback((type: WidgetType) => {
@@ -226,15 +250,32 @@ export function useDashboard() {
     const id = uid();
     setState((s) => ({
       ...s,
-      groups: [...s.groups, { id, name }],
+      groups: [...s.groups, { id, name, isWorkspace: false }],
       shortcuts: s.shortcuts.map((x) => (memberIds.includes(x.id) ? { ...x, groupId: id } : x)),
     }));
     return id;
   }, []);
 
-  const renameGroup = useCallback((id: string, name: string) => {
-    setState((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, name } : g)) }));
+  const renameGroup = useCallback((id: string, name: string, isWorkspace: boolean) => {
+    setState((s) => ({
+      ...s,
+      groups: s.groups.map((g) => (g.id === id ? { ...g, name, isWorkspace } : g)),
+    }));
   }, []);
+
+  // Await durable storage before a workspace closes this tab; pagehide alone
+  // cannot guarantee completion of asynchronous Chrome storage writes.
+  const flushStorage = useCallback(async () => {
+    // A launch may take seconds; flush the newest edits, not the snapshot
+    // captured when the workspace was clicked.
+    let payload: string;
+    let ok: boolean;
+    do {
+      payload = latestPayload.current;
+      ok = await persist(payload);
+    } while (ok && payload !== latestPayload.current);
+    return ok;
+  }, [persist]);
 
   const removeGroup = useCallback((id: string) => {
     setState((s) => ({
@@ -280,7 +321,6 @@ export function useDashboard() {
     [],
   );
 
-
   const removeShortcut = useCallback((id: string) => {
     setState((s) => ({ ...s, shortcuts: s.shortcuts.filter((x) => x.id !== id) }));
   }, []);
@@ -307,9 +347,9 @@ export function useDashboard() {
     state,
     hydrated,
     saveStatus,
+    flushStorage,
     exportCode,
     applyImport,
-
 
     updateSettings,
     addWidget,

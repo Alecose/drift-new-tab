@@ -1,15 +1,9 @@
 import type { DrawStroke } from "./draw-utils";
+import { DEFAULT_WORKSPACE_SETTINGS, type WorkspaceSettings } from "./workspace-settings";
 import { DEFAULT_THEME, type ThemeOverride, type ThemeTokens } from "./theme";
 
 export type WidgetType =
-  | "stock"
-  | "crypto"
-  | "embed"
-  | "rss"
-  | "clock"
-  | "weather"
-  | "notes"
-  | "draw";
+  "stock" | "crypto" | "embed" | "rss" | "clock" | "weather" | "notes" | "draw";
 
 export interface WidgetConfig {
   symbol?: string;
@@ -68,9 +62,11 @@ export interface Shortcut {
 export interface ShortcutGroup {
   id: string;
   name: string;
+  isWorkspace: boolean;
 }
 
 export interface DashboardSettings {
+  workspaceLaunching: WorkspaceSettings;
   backgroundUrl: string | null;
   rotateBackground: boolean; // pick a new nature photo on every visit
   /** legacy global unit; kept only to seed per-widget units on migration */
@@ -120,6 +116,7 @@ export const uid = () => {
 
 export const defaultState = (): DashboardState => ({
   settings: {
+    workspaceLaunching: { ...DEFAULT_WORKSPACE_SETTINGS },
     backgroundUrl: null,
     rotateBackground: true,
     tempUnit: "celsius",
@@ -199,4 +196,4 @@ export const defaultState = (): DashboardState => ({
 
 export const STORAGE_KEY = "aurora-dashboard-v1";
 /** Bumped when the persisted shape changes; see migrateState in use-dashboard. */
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;

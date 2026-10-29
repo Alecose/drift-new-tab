@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -34,7 +35,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -78,10 +79,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Drift Personal Dashboard" },
-      { name: "description", content: "A focused personal new-tab dashboard with shortcuts, search and movable widgets." },
+      {
+        name: "description",
+        content: "A focused personal new-tab dashboard with shortcuts, search and movable widgets.",
+      },
       { name: "author", content: "Drift" },
       { property: "og:title", content: "Drift Personal Dashboard" },
-      { property: "og:description", content: "A focused personal new-tab dashboard with shortcuts, search and movable widgets." },
+      {
+        property: "og:description",
+        content: "A focused personal new-tab dashboard with shortcuts, search and movable widgets.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },

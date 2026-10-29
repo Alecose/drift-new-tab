@@ -15,6 +15,7 @@ import { nextZ, toRect } from "@/lib/layout-utils";
 import { useDashboard } from "@/lib/use-dashboard";
 import { mergeTheme, rgba, sanitizeTheme, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useWorkspaceLauncher } from "@/components/dashboard/WorkspaceLauncher";
 
 export function DashboardApp() {
   const {
@@ -34,10 +35,12 @@ export function DashboardApp() {
     reset,
     exportCode,
     applyImport,
+    flushStorage,
   } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
   const { settings, shortcuts, groups, widgets } = state;
+  const workspace = useWorkspaceLauncher(settings.workspaceLaunching, flushStorage);
 
   const [rotatingBg, setRotatingBg] = useState<string | null>(null);
   /**
@@ -147,6 +150,7 @@ export function DashboardApp() {
             onRemove={removeShortcut}
             onAddGroup={addGroup}
             onRenameGroup={renameGroup}
+            onLaunchWorkspace={workspace.launch}
             onRemoveGroup={removeGroup}
             onPlaceShortcut={placeShortcut}
           />
@@ -221,7 +225,8 @@ export function DashboardApp() {
 
       {editing && !stacked && (
         <p className="fixed bottom-8 left-1/2 z-30 -translate-x-1/2 text-[0.78rem] text-on-media-muted text-shadow-media">
-          Use the move handle to drag · resize from handles{settings.snapToGrid ? " · hold Shift to snap" : ""} · hover a widget for options
+          Use the move handle to drag · resize from handles
+          {settings.snapToGrid ? " · hold Shift to snap" : ""} · hover a widget for options
         </p>
       )}
 
@@ -252,7 +257,7 @@ export function DashboardApp() {
               : `stock:${(w.config.symbol ?? "").toLowerCase()}`,
           )}
       />
-
+      {workspace.ui}
     </main>
   );
 }
